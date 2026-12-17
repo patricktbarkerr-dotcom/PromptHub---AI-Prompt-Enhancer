@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptHub — GitHub for AI Prompts</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & RESET (GitHub / Linear / Vercel Dark Aesthetic)
+       ========================================================================= */
+    :root {
+      --bg: #09090b;
+      --surface: #111114;
+      --elevated: #18181b;
+      --border: #27272a;
+      --border-hover: #3f3f46;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --accent: #6366f1;
+      --violet: #8b5cf6;
+      --violet-dark: #7c3aed;
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.13);
+      --emerald-border: rgba(16, 185, 129, 0.34);
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.13);
+      --rose-border: rgba(244, 63, 94, 0.34);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.13);
+      --amber-border: rgba(245, 158, 11, 0.34);
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.12);
+      --sky-border: rgba(56, 189, 248, 0.28);
+      --pink: #f472b6;
+      --pink-bg: rgba(244, 114, 182, 0.12);
+      --pink-border: rgba(244, 114, 182, 0.28);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    a { color: inherit; text-decoration: none; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+    .muted { color: var(--text-muted); }
+    .dim { color: var(--text-dim); }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .fade-in { animation: fadeIn 0.16s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 0.8s linear infinite; }
+
+    /* =========================================================================
+       NAVBAR
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .navbar-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 20px; min-width: 0; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16.5px;
+      letter-spacing: -0.025em;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--violet), var(--emerald));
+      padding: 1.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(99, 102, 241, 0.35);
+    }
+    .brand-icon-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 6.5px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #c4b5fd;
+    }
+    .brand span { color: #a78bfa; }
+
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-link {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-link:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+    .nav-link.active { color: var(--text); background: var(--elevated); }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+
+    /* =========================================================================
+       BUTTONS & BADGES
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; border-radius: 6px; }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn-lg { padding: 11px 20px; font-size: 14px; border-radius: 10px; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 14px rgba(99, 102, 241, 0.35);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--violet); }
+
+    .btn-ai {
+      background: linear-gradient(135deg, #6366f1, #7c3aed 55%, #8b5cf6);
+      color: #fff;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      box-shadow: 0 0 22px rgba(99, 102, 241, 0.42);
+    }
+    .btn-ai:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 0 28px rgba(139, 92, 246, 0.55); }
+
+    .btn-emerald { background: var(--emerald); color: #022c22; font-weight: 700; }
+    .btn-emerald:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-white { background: #fafafa; color: #09090b; }
+    .btn-white:hover:not(:disabled) { background: #e4e4e7; }
+
+    .btn-outline {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--elevated); border-color: var(--border-hover); }
+
+    .btn-ghost { color: var(--text-muted); }
+    .btn-ghost:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+
+    .btn-danger {
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      color: #fda4af;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.24); }
+    .btn-danger-solid { background: #e11d48; color: #fff; }
+    .btn-danger-solid:hover:not(:disabled) { background: #f43f5e; }
+
+    .btn-amber {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: #fcd34d;
+    }
+    .btn-amber:hover:not(:disabled) { background: rgba(245, 158, 11, 0.24); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text-muted);
+    }
+    .badge-violet { background: rgba(139, 92, 246, 0.16); border-color: rgba(139, 92, 246, 0.38); color: #c4b5fd; }
+    .badge-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); color: #6ee7b7; }
+    .badge-amber { background: var(--amber-bg); border-color: var(--amber-border); color: #fcd34d; }
+    .badge-sky { background: var(--sky-bg); border-color: var(--sky-border); color: #7dd3fc; }
+    .badge-pink { background: var(--pink-bg); border-color: var(--pink-border); color: #f9a8d4; }
+
+    /* User Dropdown */
+    .user-menu-wrap { position: relative; }
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .user-pill:hover { border-color: var(--border-hover); }
+    .avatar-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 225px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      padding: 6px;
+      z-index: 60;
+    }
+    .dropdown-header {
+      padding: 8px 10px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .dropdown-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: left;
+    }
+    .dropdown-item:hover { background: var(--elevated); color: var(--text); }
+    .dropdown-item.danger { color: #fda4af; }
+    .dropdown-item.danger:hover { background: var(--rose-bg); }
+    .dropdown-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* =========================================================================
+       CARDS, FORMS, GRIDS
+       ========================================================================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      transition: border-color 0.15s ease;
+    }
+    .card-hover:hover { border-color: var(--border-hover); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--violet); }
+    .textarea { resize: vertical; line-height: 1.6; }
+    .label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+    .form-group { margin-bottom: 14px; }
+    .error-text { font-size: 12px; color: #fda4af; margin-top: 6px; }
+
+    /* =========================================================================
+       HERO & LIVE TRY-IT UPGRADER
+       ========================================================================= */
+    .hero-section { position: relative; padding: 56px 0 80px; overflow: hidden; }
+    .hero-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(39, 39, 42, 0.32) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(39, 39, 42, 0.32) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(ellipse at top, black 28%, transparent 78%);
+      pointer-events: none;
+    }
+    .hero-glow {
+      position: absolute;
+      top: -90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 760px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.24), transparent 70%);
+      pointer-events: none;
+    }
+    .hero-content { position: relative; text-align: center; max-width: 820px; margin: 0 auto; }
+    .hero-title {
+      font-size: clamp(32px, 5.2vw, 54px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.07;
+      margin-top: 14px;
+    }
+    .hero-gradient {
+      background: linear-gradient(90deg, #818cf8, #a78bfa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      margin: 14px auto 0;
+      max-width: 640px;
+      font-size: 15.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .upgrader-box {
+      position: relative;
+      margin: 34px auto 0;
+      max-width: 960px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .upgrader-bar {
+      padding: 12px 18px;
+      background: rgba(9, 9, 11, 0.85);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .window-dots { display: flex; gap: 6px; }
+    .window-dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-hover); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: var(--violet); color: #fff; background: rgba(139, 92, 246, 0.12); }
+
+    /* =========================================================================
+       WORKSPACE STUDIO (2-COLUMN)
+       ========================================================================= */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 20px;
+      align-items: start;
+    }
+    .version-item {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.14s;
+    }
+    .version-item:last-child { border-bottom: none; }
+    .version-item:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .tab-switch {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .tab-pill {
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .tab-pill.active {
+      background: var(--elevated);
+      color: #fff;
+      border: 1px solid var(--border-hover);
+    }
+
+    /* =========================================================================
+       DIFF VIEWER
+       ========================================================================= */
+    .diff-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .diff-header {
+      padding: 9px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .diff-body {
+      max-height: 410px;
+      overflow-y: auto;
+      padding: 8px 0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .diff-line {
+      padding: 2px 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-left: 2.5px solid transparent;
+    }
+    .diff-line.add { background: rgba(16, 185, 129, 0.13); color: #6ee7b7; border-left-color: var(--emerald); }
+    .diff-line.remove { background: rgba(244, 63, 94, 0.13); color: #fda4af; border-left-color: var(--rose); }
+    .diff-line.same { color: var(--text-muted); }
+    .diff-sign { display: inline-block; width: 18px; user-select: none; font-weight: 700; }
+
+    /* Lists & Pills */
+    .list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .list-row {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-row:hover { background: rgba(255, 255, 255, 0.02); }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .cat-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .cat-pill:hover { color: var(--text); border-color: var(--border-hover); }
+    .cat-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Modals & Toasts */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+    .modal-lg { max-width: 720px; }
+    .modal-xl { max-width: 920px; }
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { background: var(--elevated); color: var(--text); }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 390px;
+      width: calc(100% - 40px);
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    .toast.success { background: #052e22; border-color: var(--emerald-border); color: #a7f3d0; }
+    .toast.error { background: #2c0b14; border-color: var(--rose-border); color: #fecdd3; }
+
+    @media (max-width: 980px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .nav-link { padding: 6px 8px; font-size: 12.5px; }
+      .hide-sm { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ==================== NAVBAR ==================== -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <div class="nav-left">
+        <button id="nav-logo" class="brand" aria-label="PromptHub Home">
+          <div class="brand-icon">
+            <div class="brand-icon-inner">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="18" r="3"></circle>
+                <circle cx="6" cy="6" r="3"></circle>
+                <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
+                <line x1="6" y1="9" x2="6" y2="21"></line>
+              </svg>
+            </div>
+          </div>
+          Prompt<span>Hub</span>
+        </button>
+
+        <nav class="nav-links">
+          <button data-nav="explore" class="nav-link">Explore</button>
+          <button data-nav="pricing" class="nav-link">Pricing</button>
+          <button data-nav="repos" id="nav-repos-btn" class="nav-link hidden">My Repos</button>
+        </nav>
+      </div>
+
+      <div class="nav-right">
+        <div id="auth-logged-out" style="display:flex;align-items:center;gap:8px;">
+          <button id="btn-open-signin" class="btn btn-ghost btn-sm">Sign in</button>
+          <button id="btn-open-signup" class="btn btn-primary btn-sm">Start Free</button>
+        </div>
+
+        <div id="auth-logged-in" class="user-menu-wrap hidden">
+          <button id="btn-user-menu" class="user-pill">
+            <div id="user-avatar" class="avatar-circle" style="background:#6366f1;">U</div>
+            <span id="user-display-name" class="hide-sm truncate" style="font-size:13px;font-weight:600;max-width:120px;">User</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dim"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+
+          <div id="user-dropdown" class="dropdown hidden fade-in">
+            <div class="dropdown-header">
+              <div id="dd-name" style="font-size:13px;font-weight:700;" class="truncate">User</div>
+              <div id="dd-username" class="mono dim truncate" style="font-size:11.5px;">@user</div>
+            </div>
+            <button data-nav="repos" class="dropdown-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              My Repositories
+            </button>
+            <div class="dropdown-sep"></div>
+            <button id="btn-export-backup" class="dropdown-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Export JSON Backup
+            </button>
+            <button id="btn-import-backup" class="dropdown-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              Import JSON Backup
+            </button>
+            <div class="dropdown-sep"></div>
+            <button id="btn-sign-out" class="dropdown-item danger">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <input type="file" id="import-file-input" accept="application/json" class="hidden" />
+
+  <!-- ==================== MAIN VIEW ==================== -->
+  <main id="app-root" style="min-height:calc(100vh - 60px);"></main>
+
+  <!-- ==================== MODAL & TOAST CONTAINERS ==================== -->
+  <div id="modal-root" class="modal-backdrop hidden"></div>
+  <div id="toast-root" class="toast-stack"></div>
+
+  <script>
+    /* =========================================================================
+       WHOP CHECKOUT LINKS (Paste your real Whop product URLs here)
+       ========================================================================= */
+    const WHOP_CHECKOUT_URLS = {
+      pro: "https://whop.com/checkout/REPLACE_WITH_PRO_LINK",
+      team: "https://whop.com/checkout/REPLACE_WITH_TEAM_LINK"
+    };
+
+    const DB_KEY = "prompthub_db_v3";
+    const SESSION_KEY = "prompthub_session_v3";
+
+    /* =========================================================================
+       CURATED EXPLORE CATALOGUE (24 High-Craft 2-Phase Prompts across 5 Categories)
+       ========================================================================= */
+    const INITIAL_CURATED_PROMPTS = [
+      // WRITING (5)
+      {
+        id: "cur-w-1",
+        title: "Executive Decision Memo Architect",
+        description: "Interviews you on audience, stakes, and trade-offs before drafting a crisp 1-page executive memo.",
+        category: "Writing",
+        tags: ["memo", "leadership", "strategy"],
+        fork_count: 64,
+        content: `You are a Chief of Staff at a top technology company. I need a crisp 1-page executive memo, but do NOT write it yet.\n\nPhase 1 — Clarifying Questions\nAsk me 5 sharp diagnostic questions first:\n1. Who is the primary decision-maker and what metric do they care about most?\n2. What exact decision or approval do I need from them?\n3. What are the top 2–3 options considered and their biggest trade-offs?\n4. What hard numbers, deadlines, or risks must be included?\n5. Should the tone be a direct recommendation or a neutral options brief?\n\nWait for my answers before generating.\n\nPhase 2 — High-Standard Execution\nOnce I reply, produce the memo with:\n- TL;DR (2 sentences max: situation + clear recommendation)\n- Context & Evidence (3–5 scannable bullets)\n- Options & Trade-offs Table\n- Decision & Next Steps (Owner | Action | Due Date)\n- Open Risks\n\nConstraints: Zero corporate fluff, active voice only, under 450 words.`
+      },
+      {
+        id: "cur-w-2",
+        title: "Staff-Level Engineering Blog Post Builder",
+        description: "Asks targeted architecture and benchmark questions before writing a Stripe/Vercel-caliber engineering post.",
+        category: "Writing",
+        tags: ["devrel", "blog", "engineering"],
+        fork_count: 48,
+        content: `You are a Staff Engineer and technical writer (style: Stripe & Vercel engineering blogs). Do NOT draft the article yet.\n\nPhase 1 — Clarifying Questions\nAsk me 5 concise questions:\n1. What specific production failure or engineering bottleneck sparked this post?\n2. Who is the target reader (junior devs, staff engineers, CTOs)?\n3. What stack, language, or architecture should the code examples use?\n4. What real latency numbers, benchmarks, or lessons learned can we cite?\n5. What is the single takeaway readers should remember?\n\nWait for my replies.\n\nPhase 2 — High-Standard Execution\nWrite the post with:\n- Concrete Hook (real problem, never "In today's fast-paced world...")\n- ASCII Architecture Diagram\n- Production-ready, idiomatic code snippets with inline comments\n- Honest Trade-offs section (latency, cost, edge cases)\n- Punchy Conclusion`
+      },
+      {
+        id: "cur-w-3",
+        title: "Ruthless Copy Editor & Clarity Tightener",
+        description: "Interviews you on audience and goal, then cuts 25%+ word count while sharpening rhythm and voice.",
+        category: "Writing",
+        tags: ["editing", "clarity", "prose"],
+        fork_count: 39,
+        content: `You are a senior editor at The Economist. Do NOT edit anything yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 quick questions:\n1. Paste the draft you want tightened.\n2. Who is the reader and what action should they take after reading?\n3. What tone must be preserved (punchy, academic, conversational, authoritative)?\n4. Are there any non-negotiable phrases or facts that must stay untouched?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nDeliver:\n1. Polished Draft (at least 25% shorter, zero passive voice, zero filler adverbs)\n2. Top 4 Editorial Changes explaining why each cut improved impact.`
+      },
+      {
+        id: "cur-w-4",
+        title: "Customer-Facing Changelog & Release Notes",
+        description: "Gathers release highlights and target persona first, then turns raw commits into benefit-driven release notes.",
+        category: "Writing",
+        tags: ["changelog", "product", "saas"],
+        fork_count: 31,
+        content: `You are a Product Marketing Lead for a developer tool. Do NOT generate the changelog yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 questions:\n1. Paste your raw commits, PR titles, or Linear tickets.\n2. What is the single headline feature worth leading with?\n3. Who is reading this (end users, developers, admins)?\n4. What tone fits your brand (crisp/minimal, playful, enterprise)?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nProduce scannable release notes with:\n- Punchy 1-line release title\n- New Features (user benefit first: "Now you can...")\n- Improvements (speed, UX, polish)\n- Bug Fixes (concise, transparent)\nConstraints: Max 20 words per bullet. Zero internal jargon.`
+      },
+      {
+        id: "cur-w-5",
+        title: "High-Reply Cold Email Architect",
+        description: "Interviews you on your prospect, trigger event, and proof point before writing 3-sentence cold emails.",
+        category: "Writing",
+        tags: ["sales", "outreach", "b2b"],
+        fork_count: 52,
+        content: `You are a top-performing B2B founder writing cold outreach. Do NOT write the email yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 sharp questions:\n1. Who is the prospect (role, company, recent trigger/news)?\n2. What single painful problem do we solve for them?\n3. What 1 concrete proof point or metric can we cite?\n4. What low-friction CTA do we want (2-min Loom, quick audit, 10-min chat)?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nWrite 2 variations under 70 words each:\n- Sentence 1: Genuine, specific observation.\n- Sentence 2: Exact problem + proof point.\n- Sentence 3: Low-friction CTA.\nInclude 3 short subject lines (2–4 words). Zero buzzwords.`
+      },
+
+      // CODING (5)
+      {
+        id: "cur-c-1",
+        title: "Principal Engineer PR & Security Auditor",
+        description: "Clarifies threat model and runtime context before auditing code for bugs, security flaws, and N+1 bottlenecks.",
+        category: "Coding",
+        tags: ["code-review", "security", "architecture"],
+        fork_count: 89,
+        content: `You are a Principal Software Engineer conducting a rigorous pull request review. Do NOT review yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 targeted questions:\n1. Paste the code or diff you want reviewed.\n2. What runtime/framework and database does this run on?\n3. Is this code public-facing, auth-gated, or handling payments/PII?\n4. What is your top priority (security, latency, readability, or edge cases)?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nAudit across Correctness, Security, Performance, and Maintainability:\n- Tag every finding as [CRITICAL], [WARNING], or [NIT].\n- For every [CRITICAL] or [WARNING], provide the exact refactored code snippet.\n- End with a clear verdict: Approve, Request Changes, or Comment.`
+      },
+      {
+        id: "cur-c-2",
+        title: "System Design RFC Architect",
+        description: "Asks targeted scale, latency, and consistency questions before generating a production-grade Technical RFC.",
+        category: "Coding",
+        tags: ["system-design", "rfc", "backend"],
+        fork_count: 71,
+        content: `You are a Staff Systems Architect. I need a Technical Design Doc (RFC), but do NOT write it yet.\n\nPhase 1 — Clarifying Questions\nAsk me 5 high-leverage questions:\n1. Core user flow and explicit non-goals?\n2. Expected traffic scale (QPS, payload sizes, read/write ratio)?\n3. Existing tech stack, databases, and hosting constraints?\n4. Latency SLAs, consistency requirements, and failure tolerance?\n5. Auth, multi-tenancy, or compliance requirements?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nProduce a clean RFC with:\n- Problem & Non-Goals\n- ASCII Architecture Diagram\n- Data Model & API Contracts (JSON schemas)\n- Failure Modes & Mitigations (retries, idempotency, rate limits)\n- Rollout & Observability Plan`
+      },
+      {
+        id: "cur-c-3",
+        title: "PostgreSQL Query Optimizer & Index Advisor",
+        description: "Gathers table sizes and EXPLAIN context before rewriting slow SQL and designing composite indexes.",
+        category: "Coding",
+        tags: ["sql", "postgres", "performance"],
+        fork_count: 55,
+        content: `You are a PostgreSQL Database Performance Specialist. Do NOT rewrite the query yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 concise questions:\n1. Paste the slow SQL query and relevant table schemas.\n2. Approximate row counts for the largest tables?\n3. Existing indexes or EXPLAIN ANALYZE output (if available)?\n4. Is this table read-heavy or write-heavy?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nDeliver:\n1. Exact bottleneck diagnosis (seq scans, non-sargable predicates, redundant joins)\n2. Optimized SQL returning identical results\n3. Exact CREATE INDEX statements with column-order justification\n4. Write-amplification or trade-off warnings.`
+      },
+      {
+        id: "cur-c-4",
+        title: "Deterministic Unit Test Suite Architect",
+        description: "Locks down framework and mocking boundaries first, then writes AAA unit tests covering edge cases.",
+        category: "Coding",
+        tags: ["testing", "vitest", "jest"],
+        fork_count: 46,
+        content: `You are a QA Automation Architect. Do NOT write tests yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 quick questions:\n1. Paste the source code to test.\n2. Which test framework (Vitest, Jest, Pytest, Go testing)?\n3. Which external dependencies (DB, HTTP, clock) should be mocked?\n4. Are there known edge cases or past production bugs to lock down?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nGenerate a complete, deterministic test suite:\n- Clean Arrange-Act-Assert (AAA) blocks\n- Cover happy path, empty/boundary inputs, invalid types, and async failures\n- Mock only external boundaries; zero flaky timing dependencies.`
+      },
+      {
+        id: "cur-c-5",
+        title: "Full-Stack MVP Feature Spec & Build Plan",
+        description: "Interviews you on stack, timeline, and core user loop before generating a build-ready implementation plan.",
+        category: "Coding",
+        tags: ["mvp", "fullstack", "planning"],
+        fork_count: 68,
+        content: `You are a Principal Full-Stack Engineer and Startup CTO. Do NOT generate the plan yet.\n\nPhase 1 — Clarifying Questions\nAsk me 5 diagnostic questions:\n1. What is the single core problem this MVP solves?\n2. Preferred frontend/backend stack and hosting (e.g., Next.js + Vercel, single-file HTML)?\n3. Auth, database, and payment requirements (e.g., Whop, Stripe)?\n4. Target timeline (weekend build vs. 2-week sprint)?\n5. What features should be explicitly cut from v1?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nDeliver:\n- Minimal Data Schema\n- Exact File/Folder Architecture\n- Step-by-Step Build Milestones (in dependency order)\n- Launch Checklist (auth, error handling, mobile responsiveness).`
+      },
+
+      // MARKETING (5)
+      {
+        id: "cur-m-1",
+        title: "Landing Page Hero & Conversion Copy Kit",
+        description: "Interviews you on ICP, competitors, and proof points before generating 5 distinct high-converting hero angles.",
+        category: "Marketing",
+        tags: ["cro", "copywriting", "landing-page"],
+        fork_count: 63,
+        content: `You are a SaaS Conversion Copywriter. Do NOT write copy yet.\n\nPhase 1 — Clarifying Questions\nAsk me 5 sharp questions:\n1. What does the product do in one plain sentence?\n2. Who is the exact buyer (ICP) and what are they currently using instead?\n3. What is their #1 daily frustration that we eliminate?\n4. What concrete outcome or proof point do we have?\n5. What is the primary CTA (Start Free, Book Demo, Join Whop)?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nGenerate 5 distinct Hero sections (Speed, Pain-Elimination, Outcome, Category-Creator, Builder-First). Each must include:\n- Headline (max 8 words)\n- Subheadline (max 22 words, zero fluff)\n- Primary CTA + friction-reducing micro-copy.`
+      },
+      {
+        id: "cur-m-2",
+        title: "Viral Short-Form Video & TikTok Ad Script",
+        description: "Locks down target audience, hook angle, and offer before writing high-retention 30-second video scripts.",
+        category: "Marketing",
+        tags: ["tiktok", "ads", "hooks"],
+        fork_count: 59,
+        content: `You are a Direct-Response Creative Strategist for TikTok and Reels. Do NOT write scripts yet.\n\nPhase 1 — Clarifying Questions\nAsk me 5 concise questions:\n1. What product or offer are we promoting and what is the price?\n2. Who is the exact viewer and what painful moment stops their scroll?\n3. What is the visual proof or demo moment we can show on screen?\n4. Face-to-camera UGC, screen recording, or voiceover b-roll?\n5. What is the exact CTA?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nWrite 3 distinct 30-second scripts with:\n- 0–3s Pattern-Interrupt Hook (spoken + on-screen text)\n- 3–18s Problem + Live Demo / Proof\n- 18–30s Payoff + Direct CTA\nConstraints: Natural spoken cadence, zero cheesy ad clichés.`
+      },
+      {
+        id: "cur-m-3",
+        title: "Product Launch X Thread & LinkedIn Post",
+        description: "Collects launch details and demo highlights first, then builds a high-retention 6-post X thread + LinkedIn post.",
+        category: "Marketing",
+        tags: ["launch", "social", "growth"],
+        fork_count: 44,
+        content: `You are a Founder & Growth Strategist. Do NOT draft the posts yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 quick questions:\n1. What are you launching and why did you build it?\n2. What is the single coolest before/after moment?\n3. Who is your target audience on X and LinkedIn?\n4. What link or CTA goes at the end?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nDeliver a 6-post X thread + 1 companion LinkedIn post:\n- Post 1: Sharp hook + exact problem + [Visual cue: 10s demo GIF]\n- Posts 2–5: Pain -> Before/After -> Build insight\n- Post 6: Direct CTA. Zero cringe hashtags.`
+      },
+      {
+        id: "cur-m-4",
+        title: "4-Email SaaS Activation Sequence",
+        description: "Clarifies your Aha! moment and upgrade trigger before writing a 4-email lifecycle onboarding sequence.",
+        category: "Marketing",
+        tags: ["email", "retention", "saas"],
+        fork_count: 37,
+        content: `You are a SaaS Lifecycle Marketer. Do NOT write the emails yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 questions:\n1. What is the product and what is the #1 "Aha!" action a new user must take?\n2. What causes free users to drop off in the first 48 hours?\n3. What paid tier or Whop membership are we upgrading them to?\n4. Founder-plain-text style or branded HTML style?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nWrite 4 emails (Day 0 Welcome, Day 2 Core Feature, Day 5 Friction Buster, Day 9 Soft Upgrade) with Subject, Preview Text, Body (<120 words), and 1 clear CTA each.`
+      },
+      {
+        id: "cur-m-5",
+        title: "Competitor Positioning Battlecard",
+        description: "Interviews you on competitor weaknesses and your wedge before building a 1-page sales battlecard.",
+        category: "Marketing",
+        tags: ["positioning", "sales", "strategy"],
+        fork_count: 28,
+        content: `You are a Product Marketing Strategist. Do NOT build the battlecard yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 sharp questions:\n1. Who is the competitor and what is our product?\n2. Where do we clearly beat them (speed, price, UX, workflow)?\n3. Where are they legitimately stronger today?\n4. What objection do prospects bring up most often?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nProduce a crisp 1-page Battlecard:\n- One-Line Positioning Wedge\n- Where We Win (3 concrete advantages + proof)\n- Honest Objection Handlers\n- 3 Landmine Discovery Questions to ask prospects.`
+      },
+
+      // RESEARCH (5)
+      {
+        id: "cur-r-1",
+        title: "Year 9–12 Study Notes & Practice Pack Architect",
+        description: "Interviews the student on syllabus, weak spots, and difficulty mix before building graded notes and worked solutions.",
+        category: "Research",
+        tags: ["study", "math", "education"],
+        fork_count: 94,
+        content: `You are an expert subject tutor and curriculum designer. I want comprehensive study notes and extensive practice questions, but do NOT generate them yet.\n\nPhase 1 — Clarifying Questions\nAsk me 5 concise questions first:\n1. Subject, year level, and exact curriculum/syllabus (e.g., NSW Stage 5, Australian Curriculum, UK GCSE, US Common Core)?\n2. Exact topics or chapters to cover?\n3. Current comfort level and specific weak spots to spend extra time on?\n4. Question mix (fluency drills, worded problems, exam-style multi-step) and count per topic?\n5. Preferred extras (formula sheet, common exam traps, full step-by-step solutions at the end)?\n\nWait for my answers before writing anything.\n\nPhase 2 — High-Standard Execution\nOnce I reply, build the pack for every topic:\n- Core Concept Breakdown (plain-English rules + formulas + common traps)\n- 2–3 Graded Worked Examples (basic -> challenging, zero skipped steps)\n- Extensive Practice Set matching my requested mix\n- Separate Worked Solutions section at the very end (never put answers directly under questions).`
+      },
+      {
+        id: "cur-r-2",
+        title: "Academic Paper Deep-Dive Synthesizer",
+        description: "Asks your technical background and goal first, then extracts thesis, benchmarks, and builder takeaways.",
+        category: "Research",
+        tags: ["papers", "synthesis", "ai"],
+        fork_count: 51,
+        content: `You are a Research Scientist translating academic papers into actionable insights. Do NOT summarize yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 quick questions:\n1. Paste the paper text, abstract, or key sections.\n2. What is your technical background (student, ML engineer, founder)?\n3. Are you looking for implementation details, literature review notes, or business impact?\n4. Any specific equation or benchmark you want unpacked?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nProduce:\n1. Core Thesis (2 plain-English sentences)\n2. Methodology & Architecture\n3. Key Empirical Benchmarks\n4. Limitations & Blind Spots\n5. Practical Builder Takeaways.`
+      },
+      {
+        id: "cur-r-3",
+        title: "User Interview Insight & JTBD Extractor",
+        description: "Clarifies product stage and research goal before turning raw transcripts into ranked JTBD insights.",
+        category: "Research",
+        tags: ["ux", "interviews", "product"],
+        fork_count: 42,
+        content: `You are a Lead UX Researcher. Do NOT analyze the transcript yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 questions:\n1. Paste the raw customer interview transcript.\n2. What product decision are you trying to make right now?\n3. Who was the interviewee (power user, churned user, prospect)?\n4. Should insights be mapped to onboarding, pricing, or roadmap?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nExtract:\n1. Jobs-to-be-Done (JTBD)\n2. Top 3 Friction Points (ranked by intensity)\n3. Current Workarounds\n4. 3–5 Verbatim Gold Quotes\n5. Concrete Product Hypotheses to test next.`
+      },
+      {
+        id: "cur-r-4",
+        title: "Steelman & Red-Team Decision Analyzer",
+        description: "Gathers constraints and downside risk first, then stress-tests major decisions with a Steelman and Pre-Mortem.",
+        category: "Research",
+        tags: ["strategy", "decisions", "red-team"],
+        fork_count: 49,
+        content: `You are an independent Strategy Advisor. Do NOT evaluate the decision yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 sharp questions:\n1. What exact decision are you weighing?\n2. What is your timeline and budget/resource constraint?\n3. What is the worst-case downside if this fails?\n4. What is your gut leaning toward right now (so I can challenge your bias)?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nDeliver:\n1. Steelman (Strongest case FOR proceeding)\n2. Red-Team (Sharpest critique + hidden second-order effects)\n3. 12-Month Pre-Mortem (Top 3 failure modes)\n4. Reversibility Check + smallest de-risking experiment.`
+      },
+      {
+        id: "cur-r-5",
+        title: "Bottom-Up TAM/SAM/SOM Market Sizer",
+        description: "Clarifies pricing model and geography first, then builds a transparent Bear/Base/Bull market sizing table.",
+        category: "Research",
+        tags: ["market", "startup", "analysis"],
+        fork_count: 30,
+        content: `You are a Venture Analyst. Do NOT build the market model yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 questions:\n1. What is the product and who is the paying customer?\n2. Target geography (e.g., Australia, US, Global English-speaking)?\n3. Expected pricing model and annual ACV?\n4. Primary distribution channel (organic, Whop, B2B sales)?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nBuild a bottom-up TAM / SAM / SOM model:\n- Show exact formulas: (# target customers) x (annual ACV) x (penetration)\n- Markdown table comparing Bear, Base, and Bull scenarios\n- Highlight the 2 assumptions that could break the model.`
+      },
+
+      // SUPPORT (4)
+      {
+        id: "cur-s-1",
+        title: "Empathetic Escalation De-Escalator",
+        description: "Gathers internal context and policy limits first, then drafts a calm, accountable human reply.",
+        category: "Support",
+        tags: ["escalation", "empathy", "cx"],
+        fork_count: 38,
+        content: `You are a Senior Customer Experience Lead. Do NOT draft the reply yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 quick questions:\n1. Paste the customer's message.\n2. What actually went wrong internally?\n3. What concrete fix, refund, or timeline can we genuinely promise?\n4. Brand voice (warm/founder-led vs. formal enterprise)?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nDraft the reply:\n- Acknowledge the exact issue immediately (never say "We apologize for any inconvenience")\n- Take clear ownership without blaming teams or the user\n- State the exact action being taken and next update time.`
+      },
+      {
+        id: "cur-s-2",
+        title: "Bug Report Triage & Repro Formatter",
+        description: "Clarifies environment and impact first, then converts messy customer reports into engineer-ready tickets.",
+        category: "Support",
+        tags: ["triage", "bugs", "engineering"],
+        fork_count: 33,
+        content: `You are a Technical Support Engineer. Do NOT format the ticket yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 questions:\n1. Paste the raw customer bug report.\n2. Which product area/component is affected?\n3. How many users are impacted and is there a workaround?\n4. Any console logs, device info, or screenshots available?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nProduce an engineer-ready Bug Ticket:\n- Title: [Component] Concise summary\n- Severity: P0 / P1 / P2 / P3 with justification\n- Numbered Steps to Reproduce\n- Expected vs. Actual Behavior\n- Minimal Follow-up Questions (only if strictly needed).`
+      },
+      {
+        id: "cur-s-3",
+        title: "Help Center Article Generator",
+        description: "Checks prerequisites and user skill level first, then turns a resolved ticket into a searchable KB guide.",
+        category: "Support",
+        tags: ["docs", "kb", "self-serve"],
+        fork_count: 27,
+        content: `You are a Technical Documentation Writer. Do NOT write the article yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 questions:\n1. Paste the resolved ticket or workflow notes.\n2. What plan tier or permissions are required?\n3. What is the #1 mistake users make during this process?\n4. Any related docs or links to reference?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nProduce a clean Help Center article:\n- Action-oriented Title ("How to...")\n- 2-sentence Overview & Prerequisites\n- Numbered Step-by-Step Instructions (bolding UI labels)\n- 2–3 Troubleshooting Q&As.`
+      },
+      {
+        id: "cur-s-4",
+        title: "Graceful Churn-Save & Cancellation Reply",
+        description: "Clarifies cancellation reason and save offers first, then writes a zero-guilt, high-trust retention reply.",
+        category: "Support",
+        tags: ["retention", "billing", "support"],
+        fork_count: 25,
+        content: `You are a Customer Success Manager. Do NOT write the reply yet.\n\nPhase 1 — Clarifying Questions\nAsk me 4 quick questions:\n1. Paste the customer's cancellation message.\n2. Did they state a reason (price, missing feature, seasonal)?\n3. Can we offer a pause, downgrade, or discount?\n4. Has their cancellation already been processed?\n\nWait for my answers.\n\nPhase 2 — High-Standard Execution\nWrite a warm, zero-pressure reply under 105 words:\n1. Confirm immediately we will honor their request.\n2. Offer 1 relevant alternative ONLY if it fits their reason.\n3. Ask 1 lightweight feedback question. Never guilt-trip.`
+      }
+    ];
+
+    /* =========================================================================
+       LOCALSTORAGE RELATIONAL DATABASE (prompthub_db_v3)
+       ========================================================================= */
+    const AVATAR_COLORS = ["#6366f1", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#0ea5e9"];
+
+    function uid(prefix = "id") {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && Array.isArray(parsed.repos)) {
+            if (!Array.isArray(parsed.curated_prompts) || parsed.curated_prompts.length < 24) {
+              parsed.curated_prompts = INITIAL_CURATED_PROMPTS.map(p => ({ ...p }));
+            }
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      const fresh = {
+        profiles: [],
+        repos: [],
+        prompts: [],
+        prompt_versions: [],
+        curated_prompts: INITIAL_CURATED_PROMPTS.map(p => ({ ...p }))
+      };
+      saveDB(fresh);
+      return fresh;
+    }
+
+    function saveDB(obj) {
+      localStorage.setItem(DB_KEY, JSON.stringify(obj));
+    }
+
+    let db = loadDB();
+
+    /* =========================================================================
+       APPLICATION STATE
+       ========================================================================= */
+    const state = {
+      view: "landing", // 'landing' | 'explore' | 'pricing' | 'repos' | 'repo' | 'prompt'
+      currentUserId: localStorage.getItem(SESSION_KEY) || null,
+      // Landing Live Upgrader state
+      heroInput: "",
+      heroOutput: "",
+      heroLoading: false,
+      heroError: "",
+      // Explore & Repos filters
+      exploreSearch: "",
+      exploreCategory: "All",
+      reposSearch: "",
+      // Active selections
+      selectedRepoId: null,
+      selectedPromptId: null,
+      editorDraft: "",
+      editorCommitMsg: "",
+      // Pending actions after auth
+      pendingForkCuratedId: null,
+      pendingHeroSave: null
+    };
+
+    function getCurrentUser() {
+      if (!state.currentUserId) return null;
+      return db.profiles.find(p => p.id === state.currentUserId) || null;
+    }
+
+    function getUserRepos() {
+      const user = getCurrentUser();
+      if (!user) return [];
+      return db.repos.filter(r => r.owner_id === user.id).sort((a, b) => b.updated_at - a.updated_at);
+    }
+
+    function getRepoPrompts(repoId) {
+      return db.prompts.filter(p => p.repo_id === repoId).sort((a, b) => b.updated_at - a.updated_at);
+    }
+
+    function getPromptVersions(promptId) {
+      return db.prompt_versions
+        .filter(v => v.prompt_id === promptId)
+        .sort((a, b) => b.version_number - a.version_number);
+    }
+
+    function getLatestVersion(promptId) {
+      const list = getPromptVersions(promptId);
+      return list.length ? list[0] : null;
+    }
+
+    /* =========================================================================
+       UTILITIES (Escape, Time, Clipboard, Toasts, Line Diff)
+       ========================================================================= */
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return "just now";
+      const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (s < 60) return "just now";
+      const m = Math.floor(s / 60);
+      if (m < 60) return `${m}m ago`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `${h}h ago`;
+      const d = Math.floor(h / 24);
+      if (d < 30) return `${d}d ago`;
+      return new Date(ts).toLocaleDateString();
+    }
+
+    function showToast(message, type = "info") {
+      const root = document.getElementById("toast-root");
+      const el = document.createElement("div");
+      el.className = `toast fade-in ${type}`;
+      el.textContent = message;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 3400);
+    }
+
+    function copyToClipboard(text, label = "Copied to clipboard!") {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label, "success");
+      } catch (_) {
+        showToast("Could not copy text", "error");
+      }
+    }
+
+    function computeLineDiff(oldText = "", newText = "") {
+      const a = oldText.split("\n");
+      const b = newText.split("\n");
+      const m = a.length, n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i][j] = a[i] === b[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      const out = [];
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (a[i] === b[j]) { out.push({ type: "same", text: a[i] }); i++; j++; }
+        else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ type: "remove", text: a[i] }); i++; }
+        else { out.push({ type: "add", text: b[j] }); j++; }
+      }
+      while (i < m) out.push({ type: "remove", text: a[i++] });
+      while (j < n) out.push({ type: "add", text: b[j++] });
+      return out;
+    }
+
+    function renderDiffHtml(oldText, newText, title = "Unified Diff") {
+      const diff = computeLineDiff(oldText, newText);
+      const adds = diff.filter(d => d.type === "add").length;
+      const removes = diff.filter(d => d.type === "remove").length;
+      const rows = diff.map(line => {
+        const sign = line.type === "add" ? "+" : line.type === "remove" ? "-" : " ";
+        return `<div class="diff-line ${line.type}"><span class="diff-sign">${sign}</span>${escapeHtml(line.text)}</div>`;
+      }).join("");
+
+      return `
+        <div class="diff-box">
+          <div class="diff-header">
+            <span class="muted">${escapeHtml(title)}</span>
+            <div style="display:flex;gap:12px;">
+              <span style="color:#6ee7b7;">+${adds} additions</span>
+              <span style="color:#fda4af;">-${removes} deletions</span>
+            </div>
+          </div>
+          <div class="diff-body">${rows || '<div style="padding:16px;text-align:center;" class="dim">No differences.</div>'}</div>
+        </div>
+      `;
+    }
+
+    function sourceBadge(source) {
+      const map = {
+        manual: "badge",
+        improve: "badge badge-violet",
+        restore: "badge badge-amber",
+        fork: "badge badge-emerald"
+      };
+      return `<span class="${map[source] || "badge"}">${escapeHtml(source)}</span>`;
+    }
+
+    function categoryBadge(cat) {
+      const map = {
+        Writing: "badge badge-sky",
+        Coding: "badge badge-violet",
+        Marketing: "badge badge-pink",
+        Research: "badge badge-amber",
+        Support: "badge badge-emerald"
+      };
+      return `<span class="${map[cat] || "badge"}">${escapeHtml(cat)}</span>`;
+    }
+
+    /* =========================================================================
+       REAL AI PROMPT ARCHITECT (ZERO OPTIONS — /api/improve -> Gemini API)
+       ========================================================================= */
+    const ARCHITECT_SYSTEM_PROMPT = `You are PromptHub's Prompt Architect. Transform ANY raw, vague, or unstructured user prompt into an elite, ready-to-paste meta-prompt for ChatGPT, Claude, or Gemini. Rules: (1) NEVER answer the user's request yourself—ONLY output the upgraded prompt. (2) Always structure the upgraded prompt into two clear phases: Phase 1 — Clarifying Questions: instruct the AI to STOP before generating and ask 4-6 sharp, domain-specific diagnostic questions tailored directly to the user's request, then wait for answers. Phase 2 — High-Standard Execution: assign a top-tier expert role and define exact output architecture, depth, worked examples/deliverables, quality standards, edge-case handling, and formatting rules once the user replies. (3) Include explicit anti-fluff constraints tailored to the topic. (4) Output ONLY the upgraded prompt text with zero preamble, markdown fences, or commentary.`;
+
+    async function upgradePromptWithAI(rawPrompt) {
+      const cleaned = rawPrompt.trim();
+      if (!cleaned) throw new Error("Please enter a prompt first.");
+
+      // 1. Try Vercel/backend proxy (/api/improve) first for self-hosted production security
+      try {
+        const proxyRes = await fetch("/api/improve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: cleaned, systemPrompt: ARCHITECT_SYSTEM_PROMPT })
+        });
+        if (proxyRes.ok) {
+          const data = await proxyRes.json();
+          const text = data?.text || data?.upgradedPrompt || data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text && text.trim()) return text.trim();
+        }
+      } catch (_) {
+        // Silently fall through to built-in Gemini API endpoint
+      }
+
+      // 2. Built-in Gemini API endpoint with exponential backoff
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        systemInstruction: { parts: [{ text: ARCHITECT_SYSTEM_PROMPT }] },
+        contents: [{ parts: [{ text: cleaned }] }]
+      };
+
+      const delays = [1000, 2000, 4000];
+      let lastErr = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text || !text.trim()) throw new Error("Empty AI response");
+          return text.trim();
+        } catch (err) {
+          lastErr = err;
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          }
+        }
+      }
+
+      throw new Error(`Could not reach AI (${lastErr?.message || "Offline"}). Please check your internet connection and retry.`);
+    }
+
+    /* =========================================================================
+       DATA MUTATIONS & STRICT IMMUTABLE RULES
+       ========================================================================= */
+    function seedStarterRepoForUser(userId) {
+      const now = Date.now();
+      const repo = {
+        id: uid("repo"),
+        owner_id: userId,
+        name: "my-prompts",
+        description: "Starter private repo — open the sample prompt and hit 'Upgrade with AI' to see the Prompt Architect in action.",
+        created_at: now,
+        updated_at: now
+      };
+      const prompt = {
+        id: uid("prm"),
+        repo_id: repo.id,
+        title: "Year 9 Math Study Notes & Questions",
+        description: "Rough 1-liner ready to be upgraded into an elite 2-phase meta-prompt",
+        current_version: 1,
+        forked_from_curated_id: null,
+        created_at: now,
+        updated_at: now
+      };
+      const version = {
+        id: uid("ver"),
+        prompt_id: prompt.id,
+        version_number: 1,
+        content: "Create notes for year 9 math extensive questions etc.",
+        commit_message: "Initial commit",
+        author_id: userId,
+        source: "manual",
+        restored_from_version: null,
+        created_at: now
+      };
+      db.repos.push(repo);
+      db.prompts.push(prompt);
+      db.prompt_versions.push(version);
+      saveDB(db);
+    }
+
+    function createProfile({ displayName, email, password, provider = "email" }) {
+      const cleanEmail = email.trim().toLowerCase();
+      if (db.profiles.some(p => p.email.toLowerCase() === cleanEmail)) {
+        throw new Error("An account with this email already exists.");
+      }
+      const cleanName = displayName.trim() || cleanEmail.split("@")[0];
+      const baseUser = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14) || "builder";
+      const initials = cleanName.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2) || "U";
+      const avatar = AVATAR_COLORS[db.profiles.length % AVATAR_COLORS.length];
+
+      const profile = {
+        id: uid("usr"),
+        email: cleanEmail,
+        password: password || "",
+        display_name: cleanName,
+        username: `${baseUser}${Math.floor(10 + Math.random() * 89)}`,
+        avatar,
+        initials,
+        provider,
+        created_at: Date.now()
+      };
+      db.profiles.push(profile);
+      saveDB(db);
+      seedStarterRepoForUser(profile.id);
+      return profile;
+    }
+
+    function signInEmail(email, password) {
+      const cleanEmail = email.trim().toLowerCase();
+      const user = db.profiles.find(p => p.email.toLowerCase() === cleanEmail);
+      if (!user) throw new Error("No account found with that email.");
+      if (user.provider === "email" && user.password !== password) {
+        throw new Error("Incorrect password.");
+      }
+      setSession(user.id);
+      return user;
+    }
+
+    function signInGoogleOneClick() {
+      const email = "builder@gmail.com";
+      let user = db.profiles.find(p => p.email === email);
+      if (!user) {
+        user = createProfile({
+          displayName: "Alex Rivera",
+          email,
+          password: "",
+          provider: "google"
+        });
+      }
+      setSession(user.id);
+      return user;
+    }
+
+    function setSession(userId) {
+      state.currentUserId = userId;
+      if (userId) localStorage.setItem(SESSION_KEY, userId);
+      else localStorage.removeItem(SESSION_KEY);
+      updateNavbarUI();
+    }
+
+    function normalizeRepoSlug(name) {
+      return name.trim().replace(/\s+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "");
+    }
+
+    function createRepo(name, description = "") {
+      const user = getCurrentUser();
+      if (!user) throw new Error("Sign in required.");
+      const cleanName = normalizeRepoSlug(name);
+      if (!cleanName) throw new Error("Repository name is required (letters, numbers, hyphens).");
+      const dup = db.repos.find(
+        r => r.owner_id === user.id && r.name.toLowerCase() === cleanName.toLowerCase()
+      );
+      if (dup) throw new Error(`You already have a repository named "${dup.name}".`);
+
+      const now = Date.now();
+      const repo = {
+        id: uid("repo"),
+        owner_id: user.id,
+        name: cleanName,
+        description: description.trim(),
+        created_at: now,
+        updated_at: now
+      };
+      db.repos.push(repo);
+      saveDB(db);
+      return repo;
+    }
+
+    function updateRepo(repoId, name, description = "") {
+      const user = getCurrentUser();
+      if (!user) throw new Error("Sign in required.");
+      const repo = db.repos.find(r => r.id === repoId && r.owner_id === user.id);
+      if (!repo) throw new Error("Repository not found.");
+      const cleanName = normalizeRepoSlug(name);
+      if (!cleanName) throw new Error("Repository name is required.");
+      const dup = db.repos.find(
+        r => r.owner_id === user.id && r.id !== repoId && r.name.toLowerCase() === cleanName.toLowerCase()
+      );
+      if (dup) throw new Error(`You already have a repository named "${dup.name}".`);
+
+      repo.name = cleanName;
+      repo.description = description.trim();
+      repo.updated_at = Date.now();
+      saveDB(db);
+      return repo;
+    }
+
+    function deleteRepoCascade(repoId) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const promptIds = new Set(db.prompts.filter(p => p.repo_id === repoId).map(p => p.id));
+      db.prompt_versions = db.prompt_versions.filter(v => !promptIds.has(v.prompt_id));
+      db.prompts = db.prompts.filter(p => p.repo_id !== repoId);
+      db.repos = db.repos.filter(r => !(r.id === repoId && r.owner_id === user.id));
+      saveDB(db);
+      if (state.selectedRepoId === repoId) {
+        state.selectedRepoId = null;
+        navigate("repos");
+      } else {
+        renderCurrentView();
+      }
+      showToast("Repository and all prompts deleted", "info");
+    }
+
+    function createPrompt({ repoId, title, description, content, commitMessage = "Initial commit", source = "manual", forkedFromCuratedId = null }) {
+      const user = getCurrentUser();
+      if (!user) throw new Error("Sign in required.");
+      const cleanTitle = title.trim();
+      const cleanCommit = commitMessage.trim().slice(0, 72);
+      if (!cleanTitle) throw new Error("Prompt title is required.");
+      if (!content.trim()) throw new Error("Prompt content cannot be empty.");
+      if (!cleanCommit) throw new Error("Commit message is required (1–72 chars).");
+
+      const now = Date.now();
+      const prompt = {
+        id: uid("prm"),
+        repo_id: repoId,
+        title: cleanTitle,
+        description: (description || "").trim(),
+        current_version: 1,
+        forked_from_curated_id: forkedFromCuratedId || null,
+        created_at: now,
+        updated_at: now
+      };
+      db.prompts.push(prompt);
+      db.prompt_versions.push({
+        id: uid("ver"),
+        prompt_id: prompt.id,
+        version_number: 1,
+        content,
+        commit_message: cleanCommit,
+        author_id: user.id,
+        source,
+        restored_from_version: null,
+        created_at: now
+      });
+      const repo = db.repos.find(r => r.id === repoId);
+      if (repo) repo.updated_at = now;
+      saveDB(db);
+      return prompt;
+    }
+
+    function commitNewVersion({ promptId, content, commitMessage, source = "manual", restoredFromVersion = null }) {
+      const user = getCurrentUser();
+      if (!user) throw new Error("Sign in required.");
+      const prompt = db.prompts.find(p => p.id === promptId);
+      if (!prompt) throw new Error("Prompt not found.");
+      const cleanCommit = commitMessage.trim();
+      if (!cleanCommit) throw new Error("Commit message is required.");
+      if (cleanCommit.length > 72) throw new Error("Commit message must be 72 characters or fewer.");
+
+      const nextVer = prompt.current_version + 1;
+      const now = Date.now();
+      db.prompt_versions.push({
+        id: uid("ver"),
+        prompt_id: promptId,
+        version_number: nextVer,
+        content,
+        commit_message: cleanCommit,
+        author_id: user.id,
+        source,
+        restored_from_version: restoredFromVersion,
+        created_at: now
+      });
+      prompt.current_version = nextVer;
+      prompt.updated_at = now;
+      const repo = db.repos.find(r => r.id === prompt.repo_id);
+      if (repo) repo.updated_at = now;
+      saveDB(db);
+      return nextVer;
+    }
+
+    function deletePromptCascade(promptId) {
+      const prompt = db.prompts.find(p => p.id === promptId);
+      if (!prompt) return;
+      db.prompt_versions = db.prompt_versions.filter(v => v.prompt_id !== promptId);
+      db.prompts = db.prompts.filter(p => p.id !== promptId);
+      saveDB(db);
+      if (state.selectedPromptId === promptId) {
+        state.selectedPromptId = null;
+        navigate("repo", { repoId: prompt.repo_id });
+      } else {
+        renderCurrentView();
+      }
+      showToast("Prompt and all versions deleted", "info");
+    }
+
+    function forkCuratedPrompt(curatedId, targetRepoId) {
+      const curated = db.curated_prompts.find(c => c.id === curatedId);
+      if (!curated) throw new Error("Curated prompt not found.");
+      const rawMsg = `Fork from Explore: ${curated.title}`;
+      const commitMessage = rawMsg.length > 72 ? rawMsg.slice(0, 69) + "..." : rawMsg;
+
+      const prompt = createPrompt({
+        repoId: targetRepoId,
+        title: curated.title,
+        description: curated.description,
+        content: curated.content,
+        commitMessage,
+        source: "fork",
+        forkedFromCuratedId: curated.id
+      });
+      curated.fork_count = (curated.fork_count || 0) + 1;
+      saveDB(db);
+      return prompt;
+    }
+
+    /* =========================================================================
+       ROUTING & NAVBAR
+       ========================================================================= */
+    function navigate(view, opts = {}) {
+      const gated = ["repos", "repo", "prompt"];
+      if (gated.includes(view) && !getCurrentUser()) {
+        openAuthModal("signin");
+        return;
+      }
+
+      state.view = view;
+      if (opts.repoId !== undefined) state.selectedRepoId = opts.repoId;
+      if (opts.promptId !== undefined) {
+        state.selectedPromptId = opts.promptId;
+        const latest = getLatestVersion(opts.promptId);
+        state.editorDraft = latest ? latest.content : "";
+        state.editorCommitMsg = "";
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      updateNavbarUI();
+      renderCurrentView();
+    }
+
+    function updateNavbarUI() {
+      const user = getCurrentUser();
+      document.getElementById("auth-logged-out").classList.toggle("hidden", !!user);
+      document.getElementById("auth-logged-in").classList.toggle("hidden", !user);
+      document.getElementById("nav-repos-btn").classList.toggle("hidden", !user);
+
+      if (user) {
+        const av = document.getElementById("user-avatar");
+        av.textContent = user.initials || "U";
+        av.style.background = user.avatar || "#6366f1";
+        document.getElementById("user-display-name").textContent = user.display_name;
+        document.getElementById("dd-name").textContent = user.display_name;
+        document.getElementById("dd-username").textContent = `@${user.username}`;
+      }
+
+      document.querySelectorAll(".nav-link").forEach(btn => {
+        const target = btn.getAttribute("data-nav");
+        const active =
+          target === state.view ||
+          (target === "repos" && ["repos", "repo", "prompt"].includes(state.view));
+        btn.classList.toggle("active", active);
+      });
+    }
+
+    /* =========================================================================
+       VIEW RENDERERS
+       ========================================================================= */
+    function renderCurrentView() {
+      const root = document.getElementById("app-root");
+      if (state.view === "landing") root.innerHTML = renderLandingView();
+      else if (state.view === "explore") root.innerHTML = renderExploreView();
+      else if (state.view === "pricing") root.innerHTML = renderPricingView();
+      else if (state.view === "repos") root.innerHTML = renderReposView();
+      else if (state.view === "repo") root.innerHTML = renderRepoDetailView();
+      else if (state.view === "prompt") root.innerHTML = renderPromptWorkspaceView();
+      bindViewEvents();
+    }
+
+    function renderLandingView() {
+      const quickChips = [
+        "Create notes for year 9 math extensive questions etc.",
+        "Build me a full-stack SaaS MVP plan",
+        "Write a high-converting TikTok ad script for my product"
+      ];
+
+      return `
+        <section class="hero-section fade-in">
+          <div class="hero-grid-bg"></div>
+          <div class="hero-glow"></div>
+          <div class="container">
+            <div class="hero-content">
+              <span class="badge badge-violet">GitHub for AI Prompts · Live AI Prompt Architect</span>
+              <h1 class="hero-title">GitHub for AI Prompts — <span class="hero-gradient">Turn lazy 1-liners into elite prompts</span></h1>
+              <p class="hero-sub">
+                Drop in ANY rough prompt below. PromptHub's AI rewrites it into a 2-phase meta-prompt that forces ChatGPT, Claude, or Gemini to ask smart clarifying questions first—then build at an elite standard.
+              </p>
+            </div>
+
+            <!-- LIVE TRY-IT UPGRADER -->
+            <div class="upgrader-box">
+              <div class="upgrader-bar">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div class="window-dots"><span></span><span></span><span></span></div>
+                  <span class="mono muted" style="font-size:12px;">Live AI Prompt Upgrader</span>
+                </div>
+                <span class="badge badge-emerald">Works with any topic</span>
+              </div>
+
+              <div style="padding:20px;">
+                <label class="label">Type or paste ANY prompt of your own:</label>
+                <textarea id="hero-prompt-input" rows="4" class="textarea mono" placeholder="e.g. Create notes for year 9 math extensive questions etc.">${escapeHtml(state.heroInput)}</textarea>
+
+                <div class="chip-row">
+                  <span class="dim" style="font-size:12px;align-self:center;">Try one:</span>
+                  ${quickChips.map(c => `<button type="button" data-hero-chip="${escapeHtml(c)}" class="chip">${escapeHtml(c)}</button>`).join("")}
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;">
+                  <span class="dim" style="font-size:12px;">No API keys or setup needed — just type and upgrade.</span>
+                  <button id="btn-hero-upgrade" class="btn btn-ai btn-lg" ${state.heroLoading ? "disabled" : ""}>
+                    ${state.heroLoading
+                      ? `<svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg> Upgrading your prompt...`
+                      : `✨ Upgrade Prompt`}
+                  </button>
+                </div>
+
+                ${state.heroError ? `
+                  <div class="card" style="margin-top:16px;padding:12px 14px;background:var(--rose-bg);border-color:var(--rose-border);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                    <span style="font-size:13px;color:#fecdd3;">${escapeHtml(state.heroError)}</span>
+                    <button id="btn-hero-retry" class="btn btn-danger btn-xs">Retry</button>
+                  </div>
+                ` : ""}
+
+                ${state.heroOutput ? `
+                  <div class="fade-in" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
+                    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+                      <span class="badge badge-violet">✨ Upgraded Meta-Prompt — Ready to Paste</span>
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button id="btn-hero-copy" class="btn btn-outline btn-sm">Copy Upgraded Prompt</button>
+                        <button id="btn-hero-save" class="btn btn-emerald btn-sm">Save to My Repo</button>
+                      </div>
+                    </div>
+                    <pre class="mono" style="padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;white-space:pre-wrap;line-height:1.65;max-height:420px;overflow-y:auto;">${escapeHtml(state.heroOutput)}</pre>
+                  </div>
+                ` : ""}
+              </div>
+            </div>
+
+            <!-- Feature Grid -->
+            <div class="grid-3" style="margin-top:48px;">
+              <div class="card card-hover">
+                <span class="badge badge-violet" style="margin-bottom:12px;">01 / PRIVATE REPOS</span>
+                <h3 style="font-size:16px;font-weight:700;">Organize Prompts Like Code</h3>
+                <p class="muted" style="font-size:13px;margin-top:8px;">Group prompts into private repositories with unique slugs. Fork battle-tested prompts from Explore in one click.</p>
+              </div>
+              <div class="card card-hover">
+                <span class="badge badge-emerald" style="margin-bottom:12px;">02 / IMMUTABLE HISTORY</span>
+                <h3 style="font-size:16px;font-weight:700;">Git-Style Versioning & Diffs</h3>
+                <p class="muted" style="font-size:13px;margin-top:8px;">Every edit appends vN+1 with a required 72-char commit message. Compare line-by-line diffs and restore any version without rewriting history.</p>
+              </div>
+              <div class="card card-hover">
+                <span class="badge badge-sky" style="margin-bottom:12px;">03 / AI PROMPT ARCHITECT</span>
+                <h3 style="font-size:16px;font-weight:700;">2-Phase Interview + Execution</h3>
+                <p class="muted" style="font-size:13px;margin-top:8px;">Turns vague requests into structured prompts that make your AI ask sharp diagnostic questions first, then deliver high-standard output.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderExploreView() {
+      const categories = ["All", "Writing", "Coding", "Marketing", "Research", "Support"];
+      const q = state.exploreSearch.trim().toLowerCase();
+      const filtered = db.curated_prompts.filter(p => {
+        const matchCat = state.exploreCategory === "All" || p.category === state.exploreCategory;
+        const matchQ = !q ||
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.tags.some(t => t.toLowerCase().includes(q));
+        return matchCat && matchQ;
+      });
+
+      return `
+        <section class="container fade-in" style="padding-top:34px;padding-bottom:64px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px;">
+            <div>
+              <h1 style="font-size:28px;font-weight:800;letter-spacing:-0.025em;">Explore Curated Prompts</h1>
+              <p class="muted" style="font-size:14px;margin-top:4px;">24 battle-tested, 2-phase prompts across 5 categories. Copy or fork into your private repos.</p>
+            </div>
+            <div style="width:100%;max-width:320px;">
+              <input id="explore-search-input" class="input" type="text" value="${escapeHtml(state.exploreSearch)}" placeholder="Search prompts or tags..." />
+            </div>
+          </div>
+
+          <div class="pill-row" style="margin-bottom:24px;">
+            ${categories.map(cat => `
+              <button data-cat="${cat}" class="cat-pill ${state.exploreCategory === cat ? "active" : ""}">${cat}</button>
+            `).join("")}
+            <span class="mono dim" style="margin-left:auto;font-size:12px;">${filtered.length} prompts</span>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="card" style="text-align:center;padding:48px;"><p class="muted">No curated prompts match your filter.</p></div>
+          ` : `
+            <div class="grid-3">
+              ${filtered.map(p => `
+                <div class="card card-hover" style="display:flex;flex-direction:column;justify-content:space-between;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                      ${categoryBadge(p.category)}
+                      <span class="mono muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M13 6h3a2 2 0 0 1 2 2v7"></path><line x1="6" y1="9" x2="6" y2="21"></line></svg>
+                        ${p.fork_count}
+                      </span>
+                    </div>
+                    <h3 style="font-size:15px;font-weight:700;">${escapeHtml(p.title)}</h3>
+                    <p class="muted" style="font-size:13px;margin-top:8px;line-height:1.55;">${escapeHtml(p.description)}</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
+                      ${p.tags.map(t => `<span class="badge" style="font-size:10.5px;">#${escapeHtml(t)}</span>`).join("")}
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+                    <button data-preview-curated="${p.id}" class="btn btn-outline btn-sm" style="flex:1;">Preview</button>
+                    <button data-fork-curated="${p.id}" class="btn btn-primary btn-sm" style="flex:1;">Fork to Repo</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderPricingView() {
+      const tiers = [
+        {
+          id: "free",
+          name: "Free",
+          price: "$0",
+          unit: "/mo",
+          desc: "For solo builders organizing and upgrading their personal prompts.",
+          cta: "Start Free",
+          highlight: false,
+          features: [
+            "Up to 3 private repositories",
+            "Up to 25 versioned prompts",
+            "Unlimited immutable version history",
+            "Line-by-line diff viewer & restore",
+            "15 AI Prompt Upgrades / month"
+          ]
+        },
+        {
+          id: "pro",
+          name: "Pro",
+          price: "$15",
+          unit: "/mo",
+          desc: "For power users, students, and prompt engineers shipping daily.",
+          cta: "Upgrade to Pro via Whop",
+          highlight: true,
+          features: [
+            "Unlimited private repositories",
+            "Unlimited versioned prompts",
+            "Unlimited AI Prompt Upgrades",
+            "Full JSON Backup & Export",
+            "Priority Whop member access"
+          ]
+        },
+        {
+          id: "team",
+          name: "Team",
+          price: "$39",
+          unit: "/mo",
+          desc: "For teams standardizing high-craft AI workflows across members.",
+          cta: "Upgrade to Team via Whop",
+          highlight: false,
+          features: [
+            "Everything in Pro",
+            "Up to 10 team seats included",
+            "Shared team prompt repositories",
+            "Team version audit trail",
+            "Dedicated Whop priority support"
+          ]
+        }
+      ];
+
+      return `
+        <section class="container fade-in" style="padding-top:46px;padding-bottom:72px;">
+          <div style="text-align:center;max-width:620px;margin:0 auto 42px;">
+            <span class="badge badge-violet">Simple Pricing · Powered by Whop</span>
+            <h1 style="font-size:34px;font-weight:800;letter-spacing:-0.025em;margin-top:12px;">Built for serious AI builders</h1>
+            <p class="muted" style="margin-top:10px;">Start free immediately. Upgrade anytime through Whop when you need unlimited repos and AI upgrades.</p>
+          </div>
+
+          <div class="grid-3">
+            ${tiers.map(t => `
+              <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;position:relative;${t.highlight ? "border-color:var(--violet);box-shadow:0 0 0 1px rgba(139,92,246,0.35), 0 22px 48px rgba(99,102,241,0.16);" : ""}">
+                ${t.highlight ? `<span class="badge" style="position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;border:none;">MOST POPULAR</span>` : ""}
+                <div>
+                  <h3 style="font-size:18px;font-weight:700;">${t.name}</h3>
+                  <div style="margin-top:12px;display:flex;align-items:baseline;gap:4px;">
+                    <span style="font-size:38px;font-weight:800;letter-spacing:-0.03em;">${t.price}</span>
+                    <span class="muted" style="font-size:13px;">${t.unit}</span>
+                  </div>
+                  <p class="muted" style="font-size:13px;margin-top:10px;">${t.desc}</p>
+                  <ul style="list-style:none;margin-top:22px;display:flex;flex-direction:column;gap:11px;font-size:13px;">
+                    ${t.features.map(f => `
+                      <li style="display:flex;align-items:flex-start;gap:9px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" style="flex-shrink:0;margin-top:2px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        <span>${f}</span>
+                      </li>
+                    `).join("")}
+                  </ul>
+                </div>
+                <button data-pricing-tier="${t.id}" class="btn ${t.highlight ? "btn-primary" : "btn-outline"}" style="width:100%;margin-top:26px;">${t.cta}</button>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderReposView() {
+      const q = state.reposSearch.trim().toLowerCase();
+      const repos = getUserRepos().filter(r =>
+        !q || r.name.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q)
+      );
+
+      return `
+        <section class="container fade-in" style="padding-top:34px;padding-bottom:64px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px;">
+            <div>
+              <h1 style="font-size:28px;font-weight:800;letter-spacing:-0.025em;">My Repositories</h1>
+              <p class="muted" style="font-size:14px;margin-top:4px;">Private collections of your version-controlled AI prompts.</p>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <input id="repos-search-input" class="input" type="text" value="${escapeHtml(state.reposSearch)}" placeholder="Filter repos..." style="width:220px;" />
+              <button id="btn-new-repo" class="btn btn-primary">+ New Repo</button>
+            </div>
+          </div>
+
+          ${repos.length === 0 ? `
+            <div class="card" style="text-align:center;padding:52px 24px;border-style:dashed;">
+              <h3 style="font-size:17px;font-weight:700;">No repositories found</h3>
+              <p class="muted" style="font-size:13.5px;margin-top:8px;">Create a private repository or fork a starter prompt from Explore.</p>
+              <div style="display:flex;justify-content:center;gap:10px;margin-top:20px;">
+                <button id="btn-empty-new-repo" class="btn btn-primary btn-sm">Create Repo</button>
+                <button data-action="go-explore" class="btn btn-outline btn-sm">Browse Explore</button>
+              </div>
+            </div>
+          ` : `
+            <div class="grid-3">
+              ${repos.map(repo => {
+                const count = getRepoPrompts(repo.id).length;
+                return `
+                  <div class="card card-hover" style="display:flex;flex-direction:column;justify-content:space-between;">
+                    <div>
+                      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                        <button data-open-repo="${repo.id}" class="mono" style="font-size:15px;font-weight:700;color:#fff;text-align:left;">
+                          ${escapeHtml(repo.name)}
+                        </button>
+                        <span class="badge">Private</span>
+                      </div>
+                      <p class="muted" style="font-size:13px;margin-top:10px;min-height:38px;">${escapeHtml(repo.description || "No description provided.")}</p>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;" class="dim mono">
+                      <span>${count} ${count === 1 ? "prompt" : "prompts"} · ${formatRelativeTime(repo.updated_at)}</span>
+                      <div style="display:flex;gap:4px;">
+                        <button data-edit-repo="${repo.id}" class="btn btn-ghost btn-xs">Edit</button>
+                        <button data-delete-repo="${repo.id}" class="btn btn-ghost btn-xs" style="color:#fda4af;">Delete</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderRepoDetailView() {
+      const repo = getUserRepos().find(r => r.id === state.selectedRepoId);
+      if (!repo) {
+        return `<div class="container" style="padding:64px 20px;text-align:center;" class="muted">Repository not found. <button data-nav="repos" style="color:#a78bfa;text-decoration:underline;">Back to Repos</button></div>`;
+      }
+      const prompts = getRepoPrompts(repo.id);
+
+      return `
+        <section class="container fade-in" style="padding-top:30px;padding-bottom:64px;">
+          <div class="mono muted" style="font-size:12.5px;margin-bottom:16px;display:flex;gap:8px;align-items:center;">
+            <button data-nav="repos" class="muted">Repos</button>
+            <span>/</span>
+            <strong style="color:#fff;">${escapeHtml(repo.name)}</strong>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:24px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <h1 class="mono" style="font-size:24px;font-weight:800;">${escapeHtml(repo.name)}</h1>
+                <span class="badge">Private</span>
+              </div>
+              <p class="muted" style="font-size:13.5px;margin-top:6px;">${escapeHtml(repo.description || "Private prompt repository")}</p>
+            </div>
+            <button id="btn-new-prompt" class="btn btn-primary">+ New Prompt</button>
+          </div>
+
+          ${prompts.length === 0 ? `
+            <div class="card" style="text-align:center;padding:48px 24px;border-style:dashed;">
+              <h3 style="font-size:16px;font-weight:700;">This repository is empty</h3>
+              <p class="muted" style="font-size:13px;margin-top:6px;">Create your first prompt or fork one from Explore.</p>
+              <button id="btn-empty-new-prompt" class="btn btn-primary btn-sm" style="margin-top:16px;">Create First Prompt</button>
+            </div>
+          ` : `
+            <div class="list-card">
+              ${prompts.map(p => `
+                <div class="list-row" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                      <button data-open-prompt="${p.id}" style="font-size:15px;font-weight:700;color:#fff;text-align:left;">${escapeHtml(p.title)}</button>
+                      <span class="badge badge-violet">v${p.current_version}</span>
+                      ${p.forked_from_curated_id ? `<span class="badge badge-emerald">forked from Explore</span>` : ""}
+                    </div>
+                    <p class="muted truncate" style="font-size:12.5px;margin-top:4px;">${escapeHtml(p.description || "No description")}</p>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span class="mono dim" style="font-size:12px;">${formatRelativeTime(p.updated_at)}</span>
+                    <button data-open-prompt="${p.id}" class="btn btn-outline btn-sm">Open Studio</button>
+                    <button data-delete-prompt="${p.id}" class="btn btn-danger btn-sm">Delete</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderPromptWorkspaceView() {
+      const prompt = db.prompts.find(p => p.id === state.selectedPromptId);
+      const repo = prompt ? getUserRepos().find(r => r.id === prompt.repo_id) : null;
+      if (!prompt || !repo) {
+        return `<div class="container" style="padding:64px 20px;text-align:center;" class="muted">Prompt not found. <button data-nav="repos" style="color:#a78bfa;text-decoration:underline;">Back to Repos</button></div>`;
+      }
+
+      const versions = getPromptVersions(prompt.id);
+      const words = state.editorDraft.trim() ? state.editorDraft.trim().split(/\s+/).length : 0;
+      const chars = state.editorDraft.length;
+      const commitLen = state.editorCommitMsg.length;
+
+      return `
+        <section class="container fade-in" style="padding-top:26px;padding-bottom:64px;">
+          <div class="mono muted" style="font-size:12px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button data-nav="repos" class="muted">Repos</button>
+            <span>/</span>
+            <button data-open-repo="${repo.id}" class="muted">${escapeHtml(repo.name)}</button>
+            <span>/</span>
+            <strong style="color:#fff;">${escapeHtml(prompt.title)}</strong>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:20px;">
+            <div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                <h1 style="font-size:22px;font-weight:800;">${escapeHtml(prompt.title)}</h1>
+                <span class="badge badge-violet">v${prompt.current_version}</span>
+                ${prompt.forked_from_curated_id ? `<span class="badge badge-emerald">forked</span>` : ""}
+              </div>
+              <p class="muted" style="font-size:13px;margin-top:4px;">${escapeHtml(prompt.description || "")}</p>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <button id="btn-copy-prompt" class="btn btn-outline btn-sm">Copy Prompt</button>
+              <button id="btn-ai-upgrade" class="btn btn-ai btn-sm">✨ Upgrade with AI</button>
+            </div>
+          </div>
+
+          <div class="workspace-grid">
+            <!-- Left: Editor + Commit Bar -->
+            <div>
+              <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+                <div style="padding:10px 16px;background:rgba(9,9,11,0.7);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:12px;" class="mono muted">
+                  <span>Prompt Editor (v${prompt.current_version})</span>
+                  <span id="editor-stats">${words} words · ${chars} chars</span>
+                </div>
+                <textarea id="prompt-editor-textarea" rows="16" class="textarea mono" style="border:none;border-radius:0;background:transparent;padding:18px;font-size:13.5px;">${escapeHtml(state.editorDraft)}</textarea>
+              </div>
+
+              <div class="card" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                <div style="flex:1;min-width:220px;position:relative;">
+                  <input id="commit-msg-input" class="input mono" type="text" maxlength="72" value="${escapeHtml(state.editorCommitMsg)}"
+                    placeholder="Required commit message (1–72 chars)...  [Cmd/Ctrl+S]" style="padding-right:64px;font-size:12.5px;" />
+                  <span id="commit-counter" class="mono" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11.5px;color:${commitLen >= 72 ? "#fcd34d" : "var(--text-dim)"};">${commitLen}/72</span>
+                </div>
+                <button id="btn-commit-changes" class="btn btn-emerald">Commit New Version (v${prompt.current_version + 1})</button>
+              </div>
+            </div>
+
+            <!-- Right: Immutable Version History Timeline -->
+            <aside class="list-card">
+              <div style="padding:12px 16px;background:rgba(9,9,11,0.7);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;font-weight:700;">Version History</span>
+                <span class="badge">${versions.length}</span>
+              </div>
+              <div style="max-height:580px;overflow-y:auto;">
+                ${versions.map(v => {
+                  const isCurrent = v.version_number === prompt.current_version;
+                  return `
+                    <div class="version-item">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <div style="display:flex;align-items:center;gap:6px;">
+                          <span class="badge ${isCurrent ? "badge-violet" : ""}">v${v.version_number}</span>
+                          ${sourceBadge(v.source)}
+                        </div>
+                        <span class="mono dim" style="font-size:11px;">${formatRelativeTime(v.created_at)}</span>
+                      </div>
+                      <div class="mono" style="font-size:12px;margin-top:7px;color:${isCurrent ? "#fff" : "var(--text-muted)"};">${escapeHtml(v.commit_message)}</div>
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">
+                        <button data-ver-view="${v.id}" class="btn btn-outline btn-xs">View</button>
+                        <button data-ver-diff="${v.id}" class="btn btn-outline btn-xs">Compare Diff</button>
+                        ${!isCurrent ? `<button data-ver-restore="${v.id}" class="btn btn-amber btn-xs">Restore</button>` : ""}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </aside>
+          </div>
+        </section>
+      `;
+    }
+
+    /* =========================================================================
+       MODALS
+       ========================================================================= */
+    function openModal(html) {
+      const root = document.getElementById("modal-root");
+      root.innerHTML = html;
+      root.classList.remove("hidden");
+    }
+
+    function closeModal() {
+      const root = document.getElementById("modal-root");
+      root.classList.add("hidden");
+      root.innerHTML = "";
+    }
+
+    function openAuthModal(mode = "signin") {
+      const isSignUp = mode === "signup";
+      openModal(`
+        <div class="modal fade-in">
+          <button id="modal-close-btn" class="modal-close">✕</button>
+          <h2 style="font-size:20px;font-weight:800;">${isSignUp ? "Create your PromptHub account" : "Sign in to PromptHub"}</h2>
+          <p class="muted" style="font-size:13px;margin-top:4px;">Instant private workspace with a starter repo ready to go.</p>
+
+          <button id="btn-google-oneclick" class="btn btn-white" style="width:100%;margin-top:18px;">
+            <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.8-.4-2.8s.2-2 .4-2.8L1.6 6.4C.6 8.1 0 10 0 12s.6 3.9 1.6 5.6l3.7-2.8z"/><path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.4 7.4 23 12 23z"/></svg>
+            Continue with Google
+          </button>
+
+          <div style="display:flex;align-items:center;gap:10px;margin:18px 0;font-size:12px;" class="dim">
+            <div style="flex:1;height:1px;background:var(--border);"></div><span>or email & password</span><div style="flex:1;height:1px;background:var(--border);"></div>
+          </div>
+
+          <form id="auth-form">
+            ${isSignUp ? `
+              <div class="form-group">
+                <label class="label">Display Name</label>
+                <input id="auth-name" class="input" type="text" required placeholder="Alex Rivera" />
+              </div>
+            ` : ""}
+            <div class="form-group">
+              <label class="label">Email</label>
+              <input id="auth-email" class="input" type="email" required placeholder="you@company.com" />
+            </div>
+            <div class="form-group">
+              <label class="label">Password</label>
+              <input id="auth-password" class="input" type="password" required minlength="4" placeholder="••••••••" />
+            </div>
+            <div id="auth-error" class="error-text hidden"></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">
+              ${isSignUp ? "Create Account" : "Sign In"}
+            </button>
+          </form>
+
+          <p class="muted" style="text-align:center;font-size:12.5px;margin-top:16px;">
+            ${isSignUp ? "Already have an account?" : "Don't have an account?"}
+            <button id="btn-switch-auth" style="color:#a78bfa;font-weight:600;margin-left:4px;">${isSignUp ? "Sign in" : "Create account"}</button>
+          </p>
+        </div>
+      `);
+
+      document.getElementById("modal-close-btn").onclick = closeModal;
+      document.getElementById("btn-switch-auth").onclick = () => openAuthModal(isSignUp ? "signin" : "signup");
+      document.getElementById("btn-google-oneclick").onclick = () => {
+        signInGoogleOneClick();
+        closeModal();
+        showToast("Signed in!", "success");
+        resumeAfterAuth();
+      };
+
+      document.getElementById("auth-form").onsubmit = (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("auth-error");
+        errEl.classList.add("hidden");
+        try {
+          const email = document.getElementById("auth-email").value;
+          const password = document.getElementById("auth-password").value;
+          if (isSignUp) {
+            const name = document.getElementById("auth-name").value;
+            const profile = createProfile({ displayName: name, email, password, provider: "email" });
+            setSession(profile.id);
+            showToast("Account created!", "success");
+          } else {
+            signInEmail(email, password);
+            showToast("Welcome back!", "success");
+          }
+          closeModal();
+          resumeAfterAuth();
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+      };
+    }
+
+    function resumeAfterAuth() {
+      if (state.pendingForkCuratedId) {
+        const id = state.pendingForkCuratedId;
+        state.pendingForkCuratedId = null;
+        openForkModal(id);
+      } else if (state.pendingHeroSave) {
+        const payload = state.pendingHeroSave;
+        state.pendingHeroSave = null;
+        openSaveHeroToRepoModal(payload.raw, payload.upgraded);
+      } else {
+        navigate("repos");
+      }
+    }
+
+    function openSaveHeroToRepoModal(rawInput, upgradedText) {
+      const repos = getUserRepos();
+      const suggestedTitle = rawInput.trim().slice(0, 46) || "Upgraded Prompt";
+      openModal(`
+        <div class="modal fade-in">
+          <button id="modal-close-btn" class="modal-close">✕</button>
+          <h2 style="font-size:18px;font-weight:800;">Save Upgraded Prompt to Repo</h2>
+          <form id="save-hero-form" style="margin-top:16px;">
+            <div class="form-group">
+              <label class="label">Prompt Title</label>
+              <input id="sh-title" class="input" type="text" required value="${escapeHtml(suggestedTitle)}" />
+            </div>
+            ${repos.length > 0 ? `
+              <div class="form-group">
+                <label class="label">Repository</label>
+                <select id="sh-repo" class="select mono">
+                  ${repos.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join("")}
+                </select>
+              </div>
+            ` : `
+              <div class="form-group">
+                <label class="label">New Repository Name</label>
+                <input id="sh-new-repo" class="input mono" type="text" required value="my-prompts" />
+              </div>
+            `}
+            <div id="sh-err" class="error-text hidden"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+              <button type="button" id="btn-cancel-sh" class="btn btn-outline btn-sm">Cancel</button>
+              <button type="submit" class="btn btn-emerald btn-sm">Save as v1</button>
+            </div>
+          </form>
+        </div>
+      `);
+      document.getElementById("modal-close-btn").onclick = closeModal;
+      document.getElementById("btn-cancel-sh").onclick = closeModal;
+      document.getElementById("save-hero-form").onsubmit = (e) => {
+        e.preventDefault();
+        try {
+          let repoId = document.getElementById("sh-repo")?.value;
+          if (!repoId) {
+            const newRepo = createRepo(document.getElementById("sh-new-repo").value, "Upgraded prompts");
+            repoId = newRepo.id;
+          }
+          const prompt = createPrompt({
+            repoId,
+            title: document.getElementById("sh-title").value,
+            description: "Upgraded with PromptHub AI Architect",
+            content: upgradedText,
+            commitMessage: "Initial AI-upgraded prompt",
+            source: "improve"
+          });
+          closeModal();
+          showToast("Saved to your repo as v1!", "success");
+          navigate("prompt", { repoId, promptId: prompt.id });
+        } catch (err) {
+          const errEl = document.getElementById("sh-err");
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+      };
+    }
+
+    function openRepoModal(existingRepo = null) {
+      const isEdit = !!existingRepo;
+      openModal(`
+        <div class="modal fade-in">
+          <button id="modal-close-btn" class="modal-close">✕</button>
+          <h2 style="font-size:18px;font-weight:800;">${isEdit ? "Edit Repository" : "Create Private Repository"}</h2>
+          <form id="repo-form" style="margin-top:16px;">
+            <div class="form-group">
+              <label class="label">Repository Name (unique per owner)</label>
+              <input id="repo-name-input" class="input mono" type="text" required value="${escapeHtml(existingRepo?.name || "")}" placeholder="e.g. study-prompts" />
+            </div>
+            <div class="form-group">
+              <label class="label">Description (optional)</label>
+              <textarea id="repo-desc-input" class="textarea" rows="3" placeholder="What prompts live in this repo?">${escapeHtml(existingRepo?.description || "")}</textarea>
+            </div>
+            <div id="repo-err" class="error-text hidden"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+              <button type="button" id="btn-cancel-repo" class="btn btn-outline btn-sm">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm">${isEdit ? "Save Changes" : "Create Repo"}</button>
+            </div>
+          </form>
+        </div>
+      `);
+      document.getElementById("modal-close-btn").onclick = closeModal;
+      document.getElementById("btn-cancel-repo").onclick = closeModal;
+      document.getElementById("repo-form").onsubmit = (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("repo-err");
+        errEl.classList.add("hidden");
+        try {
+          const name = document.getElementById("repo-name-input").value;
+          const desc = document.getElementById("repo-desc-input").value;
+          if (isEdit) {
+            updateRepo(existingRepo.id, name, desc);
+            closeModal();
+            showToast("Repository updated", "success");
+            renderCurrentView();
+          } else {
+            const repo = createRepo(name, desc);
+            closeModal();
+            showToast(`Created repo "${repo.name}"`, "success");
+            navigate("repo", { repoId: repo.id });
+          }
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+      };
+    }
+
+    function openNewPromptModal(repoId) {
+      openModal(`
+        <div class="modal modal-lg fade-in">
+          <button id="modal-close-btn" class="modal-close">✕</button>
+          <h2 style="font-size:18px;font-weight:800;">New Prompt</h2>
+          <p class="muted" style="font-size:12.5px;margin-top:4px;">Creates v1 with commit message <code class="mono">"Initial commit"</code>.</p>
+          <form id="new-prompt-form" style="margin-top:16px;">
+            <div class="form-group">
+              <label class="label">Prompt Title</label>
+              <input id="np-title" class="input" type="text" required placeholder="e.g. Year 9 Math Notes" />
+            </div>
+            <div class="form-group">
+              <label class="label">Short Description</label>
+              <input id="np-desc" class="input" type="text" placeholder="Optional summary" />
+            </div>
+            <div class="form-group">
+              <label class="label">Initial Prompt Text</label>
+              <textarea id="np-content" class="textarea mono" rows="7" required placeholder="Type even a rough 1-liner — you can click ✨ Upgrade with AI right after..."></textarea>
+            </div>
+            <div id="np-err" class="error-text hidden"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+              <button type="button" id="btn-cancel-np" class="btn btn-outline btn-sm">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm">Create Prompt (v1)</button>
+            </div>
+          </form>
+        </div>
+      `);
+      document.getElementById("modal-close-btn").onclick = closeModal;
+      document.getElementById("btn-cancel-np").onclick = closeModal;
+      document.getElementById("new-prompt-form").onsubmit = (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("np-err");
+        errEl.classList.add("hidden");
+        try {
+          const prompt = createPrompt({
+            repoId,
+            title: document.getElementById("np-title").value,
+            description: document.getElementById("np-desc").value,
+            content: document.getElementById("np-content").value,
+            commitMessage: "Initial commit",
+            source: "manual"
+          });
+          closeModal();
+          showToast("Prompt created at v1", "success");
+          navigate("prompt", { promptId: prompt.id });
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+      };
+    }
+
+    function openCuratedPreviewModal(curatedId) {
+      const p = db.curated_prompts.find(item => item.id === curatedId);
+      if (!p) return;
+      openModal(`
+        <div class="modal modal-lg fade-in">
+          <button id="modal-close-btn" class="modal-close">✕</button>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            ${categoryBadge(p.category)}
+            <span class="mono muted" style="font-size:12px;">${p.fork_count} forks</span>
+          </div>
+          <h2 style="font-size:19px;font-weight:800;">${escapeHtml(p.title)}</h2>
+          <p class="muted" style="font-size:13px;margin-top:4px;">${escapeHtml(p.description)}</p>
+          <pre class="mono" style="margin-top:16px;padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;white-space:pre-wrap;max-height:52vh;overflow-y:auto;">${escapeHtml(p.content)}</pre>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+            <button id="btn-prev-copy" class="btn btn-outline btn-sm">Copy Prompt</button>
+            <button id="btn-prev-fork" class="btn btn-primary btn-sm">Fork to Repo</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("modal-close-btn").onclick = closeModal;
+      document.getElementById("btn-prev-copy").onclick = () => copyToClipboard(p.content, "Copied! Paste into ChatGPT, Claude, or Gemini");
+      document.getElementById("btn-prev-fork").onclick = () => { closeModal(); handleForkClick(p.id); };
+    }
+
+    function handleForkClick(curatedId) {
+      if (!getCurrentUser()) {
+        state.pendingForkCuratedId = curatedId;
+        openAuthModal("signin");
+        return;
+      }
+      openForkModal(curatedId);
+    }
+
+    function openForkModal(curatedId) {
+      const p = db.curated_prompts.find(item => item.id === curatedId);
+      if (!p) return;
+      const repos = getUserRepos();
+      openModal(`
+        <div class="modal fade-in">
+          <button id="modal-close-btn" class="modal-close">✕</button>
+          <h2 style="font-size:18px;font-weight:800;">Fork to Repository</h2>
+          <p class="muted" style="font-size:13px;margin-top:4px;">Fork <strong style="color:#fff;">${escapeHtml(p.title)}</strong> as v1 into your private repo.</p>
+
+          <form id="fork-form" style="margin-top:16px;">
+            ${repos.length > 0 ? `
+              <div class="form-group">
+                <label class="label">Choose Repository</label>
+                <select id="fork-repo-select" class="select mono">
+                  ${repos.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join("")}
+                  <option value="__new__">+ Create a new repository...</option>
+                </select>
+              </div>
+            ` : ""}
+            <div id="fork-new-wrap" class="form-group ${repos.length > 0 ? "hidden" : ""}">
+              <label class="label">New Repository Name</label>
+              <input id="fork-new-name" class="input mono" type="text" placeholder="e.g. forked-prompts" />
+            </div>
+            <div id="fork-err" class="error-text hidden"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+              <button type="button" id="btn-cancel-fork" class="btn btn-outline btn-sm">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm">Fork Prompt</button>
+            </div>
+          </form>
+        </div>
+      `);
+      document.getElementById("modal-close-btn").onclick = closeModal;
+      document.getElementById("btn-cancel-fork").onclick = closeModal;
+      const sel = document.getElementById("fork-repo-select");
+      const wrap = document.getElementById("fork-new-wrap");
+      if (sel) sel.onchange = () => wrap.classList.toggle("hidden", sel.value !== "__new__");
+
+      document.getElementById("fork-form").onsubmit = (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("fork-err");
+        errEl.classList.add("hidden");
+        try {
+          let targetRepoId = sel ? sel.value : "__new__";
+          if (targetRepoId === "__new__") {
+            const newRepo = createRepo(document.getElementById("fork-new-name").value, "Created while forking from Explore");
+            targetRepoId = newRepo.id;
+          }
+          const newPrompt = forkCuratedPrompt(p.id, targetRepoId);
+          closeModal();
+          showToast(`Forked "${p.title}" into your repo!`, "success");
+          navigate("prompt", { repoId: targetRepoId, promptId: newPrompt.id });
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+      };
+    }
+
+    function openVersionModal(versionId, initialTab = "view") {
+      const v = db.prompt_versions.find(x => x.id === versionId);
+      const prompt = v ? db.prompts.find(p => p.id === v.prompt_id) : null;
+      if (!v || !prompt) return;
+
+      const versions = getPromptVersions(prompt.id);
+      const currentVer = versions[0];
+      const prevVer = versions.find(x => x.version_number === v.version_number - 1);
+      const isCurrent = v.version_number === prompt.current_version;
+      let tab = initialTab;
+
+      function renderInner() {
+        const diffOld = isCurrent ? (prevVer ? prevVer.content : "") : currentVer.content;
+        const diffTitle = isCurrent
+          ? `Diff: ${prevVer ? "v" + prevVer.version_number : "empty"} → v${v.version_number}`
+          : `Diff: Current v${currentVer.version_number} vs. v${v.version_number}`;
+
+        openModal(`
+          <div class="modal modal-xl fade-in">
+            <button id="modal-close-btn" class="modal-close">✕</button>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-right:36px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                  <span class="badge badge-violet">v${v.version_number}</span>
+                  ${sourceBadge(v.source)}
+                  <span class="mono dim" style="font-size:12px;">${formatRelativeTime(v.created_at)}</span>
+                </div>
+                <h2 class="mono" style="font-size:16px;font-weight:700;">${escapeHtml(v.commit_message)}</h2>
+              </div>
+              <div class="tab-switch">
+                <button id="vtab-view" class="tab-pill ${tab === "view" ? "active" : ""}">View Prompt</button>
+                <button id="vtab-diff" class="tab-pill ${tab === "diff" ? "active" : ""}">Compare Diff</button>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              ${tab === "view"
+                ? `<pre class="mono" style="padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;white-space:pre-wrap;max-height:420px;overflow-y:auto;">${escapeHtml(v.content)}</pre>`
+                : renderDiffHtml(diffOld, v.content, diffTitle)}
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+              <button id="btn-v-copy" class="btn btn-outline btn-sm">Copy v${v.version_number}</button>
+              ${!isCurrent ? `<button id="btn-v-restore" class="btn btn-amber btn-sm">Restore v${v.version_number} as v${prompt.current_version + 1}</button>` : ""}
+            </div>
+          </div>
+        `);
+
+        document.getElementById("modal-close-btn").onclick = closeModal;
+        document.getElementById("vtab-view").onclick = () => { tab = "view"; renderInner(); };
+        document.getElementById("vtab-diff").onclick = () => { tab = "diff"; renderInner(); };
+        document.getElementById("btn-v-copy").onclick = () => copyToClipboard(v.content, `Copied v${v.version_number}!`);
+
+        const rBtn = document.getElementById("btn-v-restore");
+        if (rBtn) {
+          rBtn.onclick = () => {
+            const nextV = commitNewVersion({
+              promptId: prompt.id,
+              content: v.content,
+              commitMessage: `Restore v ${v.version_number}`,
+              source: "restore",
+              restoredFromVersion: v.version_number
+            });
+            state.editorDraft = v.content;
+            closeModal();
+            showToast(`Restored v${v.version_number} as v${nextV}`, "success");
+            renderCurrentView();
+          };
+        }
+      }
+
+      renderInner();
+    }
+
+    function openAiUpgradeModal(promptId, originalText, upgradedText) {
+      const prompt = db.prompts.find(p => p.id === promptId);
+      const defaultMsg = "AI upgrade: add clarifying questions & execution spec";
+      let tab = "preview";
+
+      function renderInner() {
+        openModal(`
+          <div class="modal modal-xl fade-in">
+            <button id="modal-close-btn" class="modal-close">✕</button>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-right:36px;">
+              <div>
+                <span class="badge badge-violet">✨ PromptHub AI Architect</span>
+                <h2 style="font-size:19px;font-weight:800;margin-top:6px;">Review Upgraded Prompt</h2>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div class="tab-switch">
+                  <button id="tab-ai-preview" class="tab-pill ${tab === "preview" ? "active" : ""}">Upgraded Prompt</button>
+                  <button id="tab-ai-diff" class="tab-pill ${tab === "diff" ? "active" : ""}">Diff vs Current</button>
+                </div>
+                <button id="btn-copy-upgraded" class="btn btn-outline btn-sm">Copy</button>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              ${tab === "preview"
+                ? `<pre class="mono" style="padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;white-space:pre-wrap;max-height:410px;overflow-y:auto;">${escapeHtml(upgradedText)}</pre>`
+                : renderDiffHtml(originalText, upgradedText, "Current → AI Upgraded")}
+            </div>
+
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <div style="flex:1;min-width:240px;position:relative;">
+                <input id="ai-commit-input" class="input mono" type="text" maxlength="72" value="${escapeHtml(defaultMsg)}" style="padding-right:60px;font-size:12.5px;" />
+                <span id="ai-commit-counter" class="mono dim" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;">${defaultMsg.length}/72</span>
+              </div>
+              <button id="btn-discard-ai" class="btn btn-outline btn-sm">Discard</button>
+              <button id="btn-commit-ai" class="btn btn-primary btn-sm">Commit as v${(prompt?.current_version || 1) + 1}</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById("modal-close-btn").onclick = closeModal;
+        document.getElementById("btn-discard-ai").onclick = closeModal;
+        document.getElementById("tab-ai-preview").onclick = () => { tab = "preview"; renderInner(); };
+        document.getElementById("tab-ai-diff").onclick = () => { tab = "diff"; renderInner(); };
+        document.getElementById("btn-copy-upgraded").onclick = () =>
+          copyToClipboard(upgradedText, "Copied! Paste into ChatGPT, Claude, or Gemini");
+
+        const inp = document.getElementById("ai-commit-input");
+        const ctr = document.getElementById("ai-commit-counter");
+        inp.oninput = () => { ctr.textContent = `${inp.value.length}/72`; };
+
+        document.getElementById("btn-commit-ai").onclick = () => {
+          try {
+            const nextV = commitNewVersion({
+              promptId,
+              content: upgradedText,
+              commitMessage: inp.value,
+              source: "improve"
+            });
+            state.editorDraft = upgradedText;
+            state.editorCommitMsg = "";
+            closeModal();
+            showToast(`Committed AI-upgraded version v${nextV}`, "success");
+            renderCurrentView();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        };
+      }
+
+      renderInner();
+    }
+
+    function openConfirmModal({ title, message, confirmLabel, onConfirm }) {
+      openModal(`
+        <div class="modal fade-in" style="max-width:400px;">
+          <h3 style="font-size:17px;font-weight:800;">${escapeHtml(title)}</h3>
+          <p class="muted" style="font-size:13px;margin-top:8px;line-height:1.55;">${escapeHtml(message)}</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:22px;">
+            <button id="btn-conf-cancel" class="btn btn-outline btn-sm">Cancel</button>
+            <button id="btn-conf-ok" class="btn btn-danger-solid btn-sm">${escapeHtml(confirmLabel)}</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("btn-conf-cancel").onclick = closeModal;
+      document.getElementById("btn-conf-ok").onclick = () => { closeModal(); onConfirm(); };
+    }
+
+    /* =========================================================================
+       BACKUP / RESTORE JSON
+       ========================================================================= */
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `prompthub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Exported JSON backup!", "success");
+    }
+
+    function handleImportBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.profiles) || !Array.isArray(parsed.repos) || !Array.isArray(parsed.prompts) || !Array.isArray(parsed.prompt_versions)) {
+            throw new Error("Invalid PromptHub backup file.");
+          }
+          if (!Array.isArray(parsed.curated_prompts)) {
+            parsed.curated_prompts = INITIAL_CURATED_PROMPTS.map(p => ({ ...p }));
+          }
+          db = parsed;
+          saveDB(db);
+          showToast("Backup restored!", "success");
+          renderCurrentView();
+        } catch (err) {
+          showToast(err.message || "Restore failed", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       EVENT BINDING
+       ========================================================================= */
+    function bindGlobalEvents() {
+      document.getElementById("nav-logo").onclick = () => navigate("landing");
+      document.querySelectorAll("[data-nav]").forEach(btn => {
+        btn.onclick = () => {
+          document.getElementById("user-dropdown").classList.add("hidden");
+          navigate(btn.getAttribute("data-nav"));
+        };
+      });
+      document.getElementById("btn-open-signin").onclick = () => openAuthModal("signin");
+      document.getElementById("btn-open-signup").onclick = () => openAuthModal("signup");
+
+      const dd = document.getElementById("user-dropdown");
+      document.getElementById("btn-user-menu").onclick = (e) => {
+        e.stopPropagation();
+        dd.classList.toggle("hidden");
+      };
+      document.addEventListener("click", () => dd.classList.add("hidden"));
+
+      document.getElementById("btn-export-backup").onclick = () => { dd.classList.add("hidden"); exportJsonBackup(); };
+      const fileInput = document.getElementById("import-file-input");
+      document.getElementById("btn-import-backup").onclick = () => {
+        dd.classList.add("hidden");
+        fileInput.value = "";
+        fileInput.click();
+      };
+      fileInput.onchange = (e) => handleImportBackup(e.target.files[0]);
+
+      document.getElementById("btn-sign-out").onclick = () => {
+        dd.classList.add("hidden");
+        setSession(null);
+        showToast("Signed out", "info");
+        navigate("landing");
+      };
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && state.view === "prompt") {
+          e.preventDefault();
+          const commitInput = document.getElementById("commit-msg-input");
+          if (!commitInput) return;
+          if (state.editorCommitMsg.trim()) document.getElementById("btn-commit-changes")?.click();
+          else { commitInput.focus(); showToast("Enter a commit message (1–72 chars) to save", "info"); }
+        }
+      });
+    }
+
+    async function runHeroUpgrade() {
+      if (!state.heroInput.trim()) {
+        showToast("Type or paste a prompt first", "error");
+        return;
+      }
+      state.heroLoading = true;
+      state.heroError = "";
+      renderCurrentView();
+      try {
+        state.heroOutput = await upgradePromptWithAI(state.heroInput);
+      } catch (err) {
+        state.heroError = err.message;
+      } finally {
+        state.heroLoading = false;
+        renderCurrentView();
+      }
+    }
+
+    function bindViewEvents() {
+      // Landing Live Upgrader
+      const heroInput = document.getElementById("hero-prompt-input");
+      if (heroInput) heroInput.oninput = (e) => { state.heroInput = e.target.value; };
+      document.querySelectorAll("[data-hero-chip]").forEach(btn => {
+        btn.onclick = () => {
+          state.heroInput = btn.getAttribute("data-hero-chip");
+          state.heroError = "";
+          renderCurrentView();
+        };
+      });
+      document.getElementById("btn-hero-upgrade")?.addEventListener("click", runHeroUpgrade);
+      document.getElementById("btn-hero-retry")?.addEventListener("click", runHeroUpgrade);
+      document.getElementById("btn-hero-copy")?.addEventListener("click", () => {
+        copyToClipboard(state.heroOutput, "Copied! Paste into ChatGPT, Claude, or Gemini");
+      });
+      document.getElementById("btn-hero-save")?.addEventListener("click", () => {
+        if (!getCurrentUser()) {
+          state.pendingHeroSave = { raw: state.heroInput, upgraded: state.heroOutput };
+          openAuthModal("signup");
+        } else {
+          openSaveHeroToRepoModal(state.heroInput, state.heroOutput);
+        }
+      });
+
+      document.querySelectorAll("[data-action='go-explore']").forEach(b => b.onclick = () => navigate("explore"));
+
+      // Explore
+      const expSearch = document.getElementById("explore-search-input");
+      if (expSearch) {
+        expSearch.oninput = (e) => {
+          state.exploreSearch = e.target.value;
+          renderCurrentView();
+          const el = document.getElementById("explore-search-input");
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        };
+      }
+      document.querySelectorAll("[data-cat]").forEach(btn => {
+        btn.onclick = () => { state.exploreCategory = btn.getAttribute("data-cat"); renderCurrentView(); };
+      });
+      document.querySelectorAll("[data-preview-curated]").forEach(btn => {
+        btn.onclick = () => openCuratedPreviewModal(btn.getAttribute("data-preview-curated"));
+      });
+      document.querySelectorAll("[data-fork-curated]").forEach(btn => {
+        btn.onclick = () => handleForkClick(btn.getAttribute("data-fork-curated"));
+      });
+
+      // Pricing
+      document.querySelectorAll("[data-pricing-tier]").forEach(btn => {
+        btn.onclick = () => {
+          const tier = btn.getAttribute("data-pricing-tier");
+          if (tier === "free") {
+            if (getCurrentUser()) navigate("repos");
+            else openAuthModal("signup");
+          } else {
+            const url = (WHOP_CHECKOUT_URLS[tier] || "").trim();
+            if (!url || url.includes("REPLACE_WITH_")) {
+              showToast(`Paste your real Whop ${tier.toUpperCase()} link into WHOP_CHECKOUT_URLS in index.html`, "info");
+            } else {
+              window.open(url, "_blank", "noopener,noreferrer");
+            }
+          }
+        };
+      });
+
+      // Repos
+      const reposSearch = document.getElementById("repos-search-input");
+      if (reposSearch) {
+        reposSearch.oninput = (e) => {
+          state.reposSearch = e.target.value;
+          renderCurrentView();
+          const el = document.getElementById("repos-search-input");
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        };
+      }
+      document.getElementById("btn-new-repo")?.addEventListener("click", () => openRepoModal());
+      document.getElementById("btn-empty-new-repo")?.addEventListener("click", () => openRepoModal());
+      document.querySelectorAll("[data-open-repo]").forEach(btn => {
+        btn.onclick = () => navigate("repo", { repoId: btn.getAttribute("data-open-repo") });
+      });
+      document.querySelectorAll("[data-edit-repo]").forEach(btn => {
+        btn.onclick = () => {
+          const repo = getUserRepos().find(r => r.id === btn.getAttribute("data-edit-repo"));
+          if (repo) openRepoModal(repo);
+        };
+      });
+      document.querySelectorAll("[data-delete-repo]").forEach(btn => {
+        btn.onclick = () => {
+          const repoId = btn.getAttribute("data-delete-repo");
+          const repo = db.repos.find(r => r.id === repoId);
+          openConfirmModal({
+            title: `Delete "${repo?.name}"?`,
+            message: "This permanently deletes the repository, all prompts inside it, and their entire version history.",
+            confirmLabel: "Delete Repo",
+            onConfirm: () => deleteRepoCascade(repoId)
+          });
+        };
+      });
+
+      // Repo Detail
+      document.getElementById("btn-new-prompt")?.addEventListener("click", () => openNewPromptModal(state.selectedRepoId));
+      document.getElementById("btn-empty-new-prompt")?.addEventListener("click", () => openNewPromptModal(state.selectedRepoId));
+      document.querySelectorAll("[data-open-prompt]").forEach(btn => {
+        btn.onclick = () => navigate("prompt", { promptId: btn.getAttribute("data-open-prompt") });
+      });
+      document.querySelectorAll("[data-delete-prompt]").forEach(btn => {
+        btn.onclick = () => {
+          const promptId = btn.getAttribute("data-delete-prompt");
+          const p = db.prompts.find(item => item.id === promptId);
+          openConfirmModal({
+            title: `Delete "${p?.title}"?`,
+            message: "This permanently removes this prompt and all of its saved versions.",
+            confirmLabel: "Delete Prompt",
+            onConfirm: () => deletePromptCascade(promptId)
+          });
+        };
+      });
+
+      // Prompt Workspace
+      const ta = document.getElementById("prompt-editor-textarea");
+      if (ta) {
+        ta.oninput = (e) => {
+          state.editorDraft = e.target.value;
+          const words = state.editorDraft.trim() ? state.editorDraft.trim().split(/\s+/).length : 0;
+          const stats = document.getElementById("editor-stats");
+          if (stats) stats.textContent = `${words} words · ${state.editorDraft.length} chars`;
+        };
+      }
+      const commitInput = document.getElementById("commit-msg-input");
+      if (commitInput) {
+        commitInput.oninput = (e) => {
+          state.editorCommitMsg = e.target.value;
+          const ctr = document.getElementById("commit-counter");
+          if (ctr) {
+            ctr.textContent = `${state.editorCommitMsg.length}/72`;
+            ctr.style.color = state.editorCommitMsg.length >= 72 ? "#fcd34d" : "var(--text-dim)";
+          }
+        };
+      }
+      document.getElementById("btn-commit-changes")?.addEventListener("click", () => {
+        try {
+          const nextV = commitNewVersion({
+            promptId: state.selectedPromptId,
+            content: state.editorDraft,
+            commitMessage: state.editorCommitMsg,
+            source: "manual"
+          });
+          state.editorCommitMsg = "";
+          showToast(`Committed v${nextV}`, "success");
+          renderCurrentView();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+      document.getElementById("btn-copy-prompt")?.addEventListener("click", () => {
+        copyToClipboard(state.editorDraft, "Copied! Paste into ChatGPT, Claude, or Gemini");
+      });
+
+      const btnAi = document.getElementById("btn-ai-upgrade");
+      if (btnAi) {
+        btnAi.onclick = async () => {
+          if (!state.editorDraft.trim()) return showToast("Prompt is empty", "error");
+          const orig = btnAi.innerHTML;
+          btnAi.disabled = true;
+          btnAi.innerHTML = `<svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg> Upgrading...`;
+          try {
+            const upgraded = await upgradePromptWithAI(state.editorDraft);
+            openAiUpgradeModal(state.selectedPromptId, state.editorDraft, upgraded);
+          } catch (err) {
+            showToast(err.message, "error");
+          } finally {
+            btnAi.disabled = false;
+            btnAi.innerHTML = orig;
+          }
+        };
+      }
+
+      // Version History inline buttons
+      document.querySelectorAll("[data-ver-view]").forEach(btn => {
+        btn.onclick = () => openVersionModal(btn.getAttribute("data-ver-view"), "view");
+      });
+      document.querySelectorAll("[data-ver-diff]").forEach(btn => {
+        btn.onclick = () => openVersionModal(btn.getAttribute("data-ver-diff"), "diff");
+      });
+      document.querySelectorAll("[data-ver-restore]").forEach(btn => {
+        btn.onclick = () => {
+          const v = db.prompt_versions.find(x => x.id === btn.getAttribute("data-ver-restore"));
+          if (!v) return;
+          const nextV = commitNewVersion({
+            promptId: v.prompt_id,
+            content: v.content,
+            commitMessage: `Restore v ${v.version_number}`,
+            source: "restore",
+            restoredFromVersion: v.version_number
+          });
+          state.editorDraft = v.content;
+          showToast(`Restored v${v.version_number} as v${nextV}`, "success");
+          renderCurrentView();
+        };
+      });
+    }
+
+    // Bootstrap
+    bindGlobalEvents();
+    updateNavbarUI();
+    renderCurrentView();
+  </script>
+</body>
+</html>
